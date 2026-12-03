@@ -1,5 +1,9 @@
 import { PERMISSIONS } from "@/config/permissionsRegistry";
-import { ScopedPortalPage } from "@/components/portal/scoped-portal-page";
+import { requireRolePageUser } from "@/server/auth/require-user";
+import { getAdminUsersWorkspaceService } from "@/server/services/admin.service";
+import { AdminUsersClient } from "@/components/admin/admin-users-client";
+
+export const dynamic = "force-dynamic";
 
 export default async function RoleUsersAdminPage({
   params,
@@ -7,11 +11,8 @@ export default async function RoleUsersAdminPage({
   params: Promise<{ role: string }>;
 }) {
   const { role } = await params;
-  return (
-    <ScopedPortalPage
-      roleParam={role}
-      titleKey="nav.adminUsers"
-      requiredAnyPermissions={[PERMISSIONS.ADMIN_USERS]}
-    />
-  );
+  const user = await requireRolePageUser(role, [PERMISSIONS.ADMIN_USERS]);
+  const initialData = await getAdminUsersWorkspaceService();
+
+  return <AdminUsersClient initialData={initialData} roleSlug={user.roleSlug} />;
 }

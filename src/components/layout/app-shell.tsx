@@ -137,6 +137,19 @@ export function AppShell({ user, telephonyProvider, children }: AppShellProps) {
         matchPrefixes: [roleRoutes.imports],
       });
     }
+    if (
+      permSet.has(PERMISSIONS.ADMIN_CAMPAIGNS) ||
+      permSet.has(PERMISSIONS.ADMIN_USERS)
+    ) {
+      links.push({
+        key: "admin",
+        href: permSet.has(PERMISSIONS.ADMIN_CAMPAIGNS)
+          ? roleRoutes.campaigns
+          : roleRoutes.users,
+        label: tShell("navAdmin"),
+        matchPrefixes: [roleRoutes.campaigns, roleRoutes.users],
+      });
+    }
     return links;
   }, [permSet, roleRoutes, tShell, user.roleSlug]);
 

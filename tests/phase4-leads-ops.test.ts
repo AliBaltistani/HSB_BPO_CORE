@@ -6,12 +6,14 @@ import { PERMISSIONS } from "@/config/permissionsRegistry";
 import type { VerifiedUserContext } from "@/server/auth/require-user";
 import {
   addLeadNoteService,
+  archiveLeadsService,
   assignSingleLeadService,
   bulkAssignLeadsService,
   createLeadService,
   exportMaskedLeadsCsvService,
   getLeadDetailService,
   listLeadsQueueService,
+  updateLeadService,
 } from "@/server/services/leads.service";
 import {
   listAppointmentsService,
@@ -535,5 +537,54 @@ describe("Phase 4: Leads Queue, Single-Owner Transfer, Callbacks, Appointments, 
     const hist = await listHistoryService(ag, { search: "Standalone follow-up" });
     expect(hist.items.length).toBeGreaterThanOrEqual(1);
     expect(hist.items.some((h) => h.lead.publicId === leadDeltaTeamBPublicId)).toBe(false);
+  });
+
+  it("supports Manager Lead Edit with optimistic version check, phone KEEP/UPDATE, and Soft-Archive", async () => {
+    const mgr = mgrCtx();
+
+    // Create a disposable lead cleanly first
+    const created = await createLeadService(mgr, {
+      campaignId: campAId.toString(),
+      companyName: "Disposable P4 Lead",
+      contactName: "Marc Dispo",
+      phone: "+33612345988",
+      ownerAgentId: agent1802Id.toString(),
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const pubId = created.lead.publicId;
+    createdPublicIds.push(pubId);
+
+    // 1. Stale version -> 409 VERSION_CONFLICT
+    const conflict = await updateLeadService(mgr, pubId, {
+      version: 99,
+      companyName: "Should Fail",
+      contactName: "Marc Dispo",
+      phoneAction: "KEEP",
+    });
+    expect(conflict.ok).toBe(false);
+    if (!conflict.ok) expect(conflict.status).toBe(409);
+
+    // 2. Valid update with phoneAction=KEEP preserves phoneMasked
+    const edited = await updateLeadService(mgr, pubId, {
+      version: created.lead.version,
+      companyName: "Disposable P4 Lead Updated",
+      contactName: "Marc Dispo Updated",
+      city: "Nice",
+      phoneAction: "KEEP",
+    });
+    expect(edited.ok).toBe(true);
+    if (edited.ok) {
+      expect(edited.lead.companyName).toBe("Disposable P4 Lead Updated");
+      expect(edited.lead.phoneMasked).toBe("+336******88");
+    }
+
+    // 3. Soft-Archive closes active LeadAssignment & removes from Leads Queue
+    const archived = await archiveLeadsService(mgr, {
+      publicIds: [pubId],
+      reason: "Test cleanup archive",
+    });
+    expect(archived.ok).toBe(true);
+    expect(await getLeadDetailService(mgr, pubId)).toBeNull();
   });
 });

@@ -9,7 +9,12 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import type { VerifiedUserContext } from "@/server/auth/require-user";
-import { buildCampaignScopeWhere, buildLeadScopeWhere } from "@/server/repositories/lead.repo";
+import {
+  buildCampaignScopeWhere,
+  buildLeadScopeWhere,
+  LeadRepoError,
+  validateAgentsForCampaignIds,
+} from "@/server/repositories/lead.repo";
 import { writeAuditLog } from "@/server/repositories/audit.repo";
 import { normalizeAndProtectPhone, normalizeEmail } from "@/server/crypto/phone";
 import type {
@@ -989,8 +994,7 @@ export async function commitImportBatch(
     defaultCampaignId = requestedId;
   }
 
-  // Validate active agent pool in scope
-  const scopeTeamIds = getScopedTeamIds(user);
+  // Validate active agent pool against every campaign targeted by rows in this batch
   let targetAgents: Array<{ id: bigint; fullName: string }> = [];
   if (input.distributionStrategy !== "pool_unassigned") {
     const requestedAgentIds = Array.from(
@@ -1009,32 +1013,45 @@ export async function commitImportBatch(
       );
     }
 
-    const activeAgents = await prisma.user.findMany({
-      where: {
-        id: { in: requestedAgentIds },
-        isActive: true,
-        role: { code: "AGENT" },
-        ...(user.dataScope !== "ALL"
-          ? {
-              teamMemberships: {
-                some: {
-                  teamId: { in: scopeTeamIds.length ? scopeTeamIds : [BigInt(-1)] },
-                },
-              },
-            }
-          : {}),
-      },
-      select: { id: true, fullName: true },
-      orderBy: [{ agentCode: "asc" }, { fullName: "asc" }],
-    });
-
-    if (activeAgents.length !== requestedAgentIds.length) {
-      throw new ImportRepoError(
-        "FORBIDDEN",
-        "One or more selected agents are inactive or outside your team scope."
-      );
+    const mappingForValidation = parseColumnMappingJson(batch.columnMappingJson);
+    const targetCampaignIds = new Set<bigint>([defaultCampaignId]);
+    for (const row of batch.rows) {
+      if (row.status === ImportRowStatus.INVALID) continue;
+      if (row.status === ImportRowStatus.UNCALLABLE && !input.includeUncallable) continue;
+      const isDup =
+        row.status === ImportRowStatus.DUPLICATE_EXACT ||
+        row.status === ImportRowStatus.POSSIBLE_DUPLICATE;
+      if (isDup) {
+        const decision =
+          input.duplicateDecisions[row.id.toString()] ??
+          (row.duplicateReview?.decision === DuplicateDecision.IMPORT_ANYWAY
+            ? "IMPORT_ANYWAY"
+            : "SKIP");
+        if (decision !== "IMPORT_ANYWAY") continue;
+      }
+      const rawRow = parseRawRowObject(row.rawRowJson);
+      const campaignCodeRaw = readMappedValue(rawRow, mappingForValidation, "campaignCode");
+      if (campaignCodeRaw) {
+        const resolved =
+          campaignByKey.get(campaignCodeRaw.toLowerCase()) ??
+          campaignByKey.get(normalizeTextKey(campaignCodeRaw));
+        if (resolved) targetCampaignIds.add(resolved);
+      }
     }
-    targetAgents = activeAgents;
+
+    try {
+      const validated = await validateAgentsForCampaignIds(
+        user,
+        requestedAgentIds,
+        Array.from(targetCampaignIds)
+      );
+      targetAgents = validated.map((a) => ({ id: a.id, fullName: a.fullName }));
+    } catch (err) {
+      if (err instanceof LeadRepoError) {
+        throw new ImportRepoError("FORBIDDEN", err.message);
+      }
+      throw err;
+    }
   }
 
   const [newStatus, firstCallNa] = await Promise.all([

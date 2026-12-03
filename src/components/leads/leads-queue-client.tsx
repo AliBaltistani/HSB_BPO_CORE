@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
+  Archive,
   ArrowRight,
   Download,
   Headset,
@@ -31,6 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   LeadDetailView,
   type AgentOption,
+  type CampaignOption,
 } from "@/components/leads/lead-detail-view";
 import { Screen2Subnav } from "@/components/leads/screen2-subnav";
 
@@ -42,7 +44,7 @@ export interface LeadsQueuePayload {
   serverTime: string;
   tabCounts: Record<string, number>;
   filterOptions: {
-    campaigns: Array<{ id: string; code: string; name: string }>;
+    campaigns: CampaignOption[];
     agents: AgentOption[];
     nextActionTypes: Array<{ code: string; labelKey: string }>;
   };
@@ -98,7 +100,11 @@ export function LeadsQueueClient({
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [bulkAgentId, setBulkAgentId] = React.useState("");
   const [bulkReason, setBulkReason] = React.useState("");
+  const [bulkError, setBulkError] = React.useState<string | null>(null);
   const [isBulkAssigning, setIsBulkAssigning] = React.useState(false);
+  const [bulkArchiveOpen, setBulkArchiveOpen] = React.useState(false);
+  const [bulkArchiveReason, setBulkArchiveReason] = React.useState("");
+  const [isBulkArchiving, setIsBulkArchiving] = React.useState(false);
 
   const [drawerLead, setDrawerLead] = React.useState<LeadDetailDto | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
@@ -122,6 +128,34 @@ export function LeadsQueueClient({
   const [createError, setCreateError] = React.useState<string | null>(null);
   const [isCreating, setIsCreating] = React.useState(false);
   const [banner, setBanner] = React.useState<string | null>(null);
+
+  const addEligibleAgents = React.useMemo(() => {
+    const onlyAgents = data.filterOptions.agents.filter((a) => a.roleCode === "AGENT");
+    const camp = data.filterOptions.campaigns.find((c) => c.id === newCampaignId);
+    if (!camp?.teamIds) return onlyAgents;
+    if (camp.teamIds.length === 0) return [];
+    const allowed = new Set(camp.teamIds);
+    return onlyAgents.filter((a) =>
+      a.teamIds ? a.teamIds.some((tid) => allowed.has(tid)) : true
+    );
+  }, [data.filterOptions.agents, data.filterOptions.campaigns, newCampaignId]);
+
+  const bulkEligibleAgents = React.useMemo(() => {
+    const onlyAgents = data.filterOptions.agents.filter((a) => a.roleCode === "AGENT");
+    if (selectedIds.length === 0) return onlyAgents;
+    const selectedSet = new Set(selectedIds);
+    const selectedCampaignIds = Array.from(
+      new Set(data.items.filter((i) => selectedSet.has(i.publicId)).map((i) => i.campaign.id))
+    );
+    return onlyAgents.filter((a) =>
+      selectedCampaignIds.every((cid) => {
+        const camp = data.filterOptions.campaigns.find((c) => c.id === cid);
+        if (!camp?.teamIds) return true;
+        if (camp.teamIds.length === 0) return false;
+        return a.teamIds ? a.teamIds.some((tid) => camp.teamIds!.includes(tid)) : true;
+      })
+    );
+  }, [data.filterOptions.agents, data.filterOptions.campaigns, data.items, selectedIds]);
 
   const buildQueryString = React.useCallback(
     (overrides?: { page?: number; status?: string }) => {
@@ -183,17 +217,20 @@ export function LeadsQueueClient({
     } else {
       setSelectedIds([]);
     }
+    setBulkError(null);
   };
 
   const toggleRow = (publicId: string, checked: boolean) => {
     setSelectedIds((prev) =>
       checked ? Array.from(new Set([...prev, publicId])) : prev.filter((id) => id !== publicId)
     );
+    setBulkError(null);
   };
 
   const handleBulkAssign = async () => {
     if (selectedIds.length === 0 || isBulkAssigning) return;
     setIsBulkAssigning(true);
+    setBulkError(null);
     try {
       const res = await fetch(ROUTES.api.leadsBulkAssign, {
         method: "POST",
@@ -204,15 +241,57 @@ export function LeadsQueueClient({
           reason: bulkReason.trim() || null,
         }),
       });
-      if (res.ok) {
-        const json = (await res.json()) as { updatedCount: number };
-        setSelectedIds([]);
-        setBulkReason("");
-        setBanner(tLeads("assignSuccess", { count: json.updatedCount }));
-        await fetchQueue();
+      const json = (await res.json().catch(() => null)) as {
+        updatedCount?: number;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setBulkError(json?.error ?? tCommon("unknownError"));
+        return;
       }
+      setSelectedIds([]);
+      setBulkReason("");
+      setBanner(tLeads("assignSuccess", { count: json?.updatedCount ?? 0 }));
+      await fetchQueue();
+    } catch {
+      setBulkError(tCommon("unknownError"));
     } finally {
       setIsBulkAssigning(false);
+    }
+  };
+
+  const handleBulkArchive = async () => {
+    if (selectedIds.length === 0 || isBulkArchiving) return;
+    setIsBulkArchiving(true);
+    setBulkError(null);
+    try {
+      const res = await fetch(ROUTES.api.leadsBulkArchive, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          publicIds: selectedIds,
+          reason: bulkArchiveReason.trim() || null,
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        archivedCount?: number;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setBulkError(json?.error ?? tCommon("unknownError"));
+        setBulkArchiveOpen(false);
+        return;
+      }
+      setBulkArchiveOpen(false);
+      setBulkArchiveReason("");
+      setSelectedIds([]);
+      setBanner(tLeads("archiveSuccess", { count: json?.archivedCount ?? 0 }));
+      await fetchQueue();
+    } catch {
+      setBulkError(tCommon("unknownError"));
+      setBulkArchiveOpen(false);
+    } finally {
+      setIsBulkArchiving(false);
     }
   };
 
@@ -500,42 +579,65 @@ export function LeadsQueueClient({
         </CardContent>
       </Card>
 
-      {/* Bulk Assignment Toolbar */}
+      {/* Bulk Assignment & Archive Toolbar */}
       {canAssign && selectedIds.length > 0 ? (
         <Card className="border-[var(--brand-primary-border)] bg-[var(--brand-primary-soft)]">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3.5">
-            <span className="text-sm font-semibold text-[var(--brand-primary)]">
-              {tLeads("selectedCountLabel", { count: selectedIds.length })}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                aria-label={tLeads("bulkTargetAgent")}
-                value={bulkAgentId}
-                onChange={(e) => setBulkAgentId(e.target.value)}
-                className="w-48"
+          <CardContent className="flex flex-col gap-3 p-3.5">
+            {bulkError ? (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger-text)]"
               >
-                <option value="">{tLeads("releaseToPool")}</option>
-                {data.filterOptions.agents.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fullName}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                type="text"
-                value={bulkReason}
-                onChange={(e) => setBulkReason(e.target.value)}
-                placeholder={tLeads("assignmentReasonPlaceholder")}
-                className="w-52"
-              />
-              <Button
-                type="button"
-                disabled={isBulkAssigning}
-                onClick={handleBulkAssign}
-              >
-                <UserCheck aria-hidden="true" className="h-4 w-4" />
-                <span>{tLeads("assignSelected")}</span>
-              </Button>
+                {bulkError}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-[var(--brand-primary)]">
+                {tLeads("selectedCountLabel", { count: selectedIds.length })}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label={tLeads("bulkTargetAgent")}
+                  value={bulkAgentId}
+                  onChange={(e) => setBulkAgentId(e.target.value)}
+                  className="w-48"
+                >
+                  <option value="">{tLeads("releaseToPool")}</option>
+                  {bulkEligibleAgents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.agentCode ? `${a.fullName} (${a.agentCode})` : a.fullName}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  type="text"
+                  value={bulkReason}
+                  onChange={(e) => setBulkReason(e.target.value)}
+                  placeholder={tLeads("assignmentReasonPlaceholder")}
+                  className="w-52"
+                />
+                <Button
+                  type="button"
+                  disabled={isBulkAssigning}
+                  onClick={handleBulkAssign}
+                >
+                  <UserCheck aria-hidden="true" className="h-4 w-4" />
+                  <span>{tLeads("assignSelected")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setBulkArchiveReason("");
+                    setBulkArchiveOpen(true);
+                  }}
+                  className="text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]"
+                >
+                  <Archive aria-hidden="true" className="h-4 w-4" />
+                  <span>{tLeads("archiveSelected")}</span>
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -775,7 +877,12 @@ export function LeadsQueueClient({
             canEdit={canEdit}
             canAssign={canAssign}
             agentOptions={data.filterOptions.agents}
+            campaignOptions={data.filterOptions.campaigns}
             onMutated={() => fetchQueue()}
+            onArchived={async () => {
+              setDrawerLead(null);
+              await fetchQueue();
+            }}
           />
         ) : null}
       </NativeDialog>
@@ -844,7 +951,11 @@ export function LeadsQueueClient({
               <Select
                 id="add-camp"
                 value={newCampaignId}
-                onChange={(e) => setNewCampaignId(e.target.value)}
+                onChange={(e) => {
+                  const nextCid = e.target.value;
+                  setNewCampaignId(nextCid);
+                  setNewOwnerId("");
+                }}
                 required
               >
                 {data.filterOptions.campaigns.map((c) => (
@@ -862,9 +973,9 @@ export function LeadsQueueClient({
                 onChange={(e) => setNewOwnerId(e.target.value)}
               >
                 <option value="">{tLeads("unassigned")}</option>
-                {data.filterOptions.agents.map((a) => (
+                {addEligibleAgents.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.fullName}
+                    {a.agentCode ? `${a.fullName} (${a.agentCode})` : a.fullName}
                   </option>
                 ))}
               </Select>
@@ -946,6 +1057,47 @@ export function LeadsQueueClient({
             </Button>
           </div>
         </form>
+      </NativeDialog>
+
+      {/* Bulk Archive Confirmation Dialog */}
+      <NativeDialog
+        open={bulkArchiveOpen}
+        onClose={() => setBulkArchiveOpen(false)}
+        titleId="lq-bulk-archive-title"
+        title={tLeads("archiveConfirmTitle")}
+        closeLabel={tCommon("close")}
+        className="max-w-md"
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-[var(--text-secondary)]">
+            {tLeads("bulkArchiveConfirmBody", { count: selectedIds.length })}
+          </p>
+          <Input
+            type="text"
+            value={bulkArchiveReason}
+            onChange={(e) => setBulkArchiveReason(e.target.value)}
+            placeholder={tLeads("archiveReasonPlaceholder")}
+            maxLength={255}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              autoFocus
+              onClick={() => setBulkArchiveOpen(false)}
+            >
+              <span>{tCommon("cancel")}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isBulkArchiving}
+              onClick={handleBulkArchive}
+            >
+              <span>{tLeads("archiveSelected")}</span>
+            </Button>
+          </div>
+        </div>
       </NativeDialog>
     </div>
   );

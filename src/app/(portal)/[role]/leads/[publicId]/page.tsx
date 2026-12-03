@@ -55,6 +55,7 @@ export default async function RoleLeadDetailPage({
         canEdit={user.permissions.has(PERMISSIONS.LEADS_EDIT)}
         canAssign={user.permissions.has(PERMISSIONS.LEADS_ASSIGN)}
         agentOptions={refs.agents}
+        campaignOptions={refs.campaigns}
       />
     </div>
   );

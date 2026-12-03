@@ -16,9 +16,10 @@
 | **Phase 3** | **Screen 1 — Agent Workbench (`/[role]/workbench`)**: 4-tier priority queue, 4h `NO_ANSWER` cooldown, 6 outcomes, atomic `Save & Stay` / loop-free `Save & Next`, `sessionStorage` draft recovery, daily KPIs, safe `none` telephony card | Completed | `36df0fd` |
 | **Phase 4** | **Screen 2 — Leads Queue (`/[role]/leads`, `/[role]/leads/[publicId]`), Callbacks (`/[role]/callbacks`), Appointments (`/[role]/appointments`), History (`/[role]/history`)** + InnoDB/FK database migration + formula-safe masked CSV export | Completed | `1a029f8` |
 | **Phase 5** | **Screen 5 — Import & Distribution (`/[role]/imports`, `/[role]/imports/[id]`)**: CSV (`papaparse`) & Excel (`.xlsx` via `exceljs`) upload, column mapping, `MISSING`/`INVALID` uncallable flagging, exact/possible duplicate review with cross-team redaction, Round-Robin / manual / pool assignment, `leads.extra` storage, protected batch archival rollback, 20-lead demo fixture | Completed | `67e6150` |
-| **UI & Role Alignment** | Exact client PNG `HSB_BPO_01..05` horizontal role navbar + visual tokens, role-strict campaign/queue scoping (Workbench queue-eligible campaigns only, Agent OWN leads campaign scoping, Manager TEAM vs Admin ALL scoping, daily-queue due/overdue callback count alignment, EN/FR i18n cleanup) | Completed | Current commit |
+| **UI & Role Alignment** | Exact client PNG `HSB_BPO_01..05` horizontal role navbar + visual tokens, role-strict campaign/queue scoping, daily-queue due/overdue callback count alignment, EN/FR i18n cleanup | Completed | `be5c3e8` |
+| **Admin & Lead CRUD** | **Complete Campaign/Team/User Admin Hub (`/[role]/campaigns`, `/[role]/users` consolidated under single `Administration` Admin menu)** + **Full Lead CRUD (`PATCH` Edit/Campaign Move + `DELETE`/`bulk-archive` Soft-Archive)** + **Server & UI `CampaignTeam` + `AGENT`-only assignment integrity + orphan assignment guard** | Completed | Current commit |
 | **Phase 6** | **Screen 3 — Commercial Pipeline / Kanban (`/[role]/pipeline`)** | **Skipped for now** (per user instruction on 2026-12-03) | Placeholder route preserved; can be implemented anytime without rework since `leads.stageId` & `pipeline_stages` are already populated by Workbench/Leads |
-| **Phase 7** | **Screen 4 — Manager Dashboard (`/[role]/dashboard`) & Admin Console (`/admin/users`, `/admin/campaigns`, `/admin/settings`, `/admin/audit-logs`)** | **Next to implement after client approval** | Plan in `05_STEP_BY_STEP_IMPLEMENTATION_PLAN.md` §Phase 7 |
+| **Phase 7** | **Screen 4 — Manager Dashboard (`/[role]/dashboard`) & Settings/Audit Logs (`/admin/settings`, `/admin/audit-logs`)** | **Next to implement after client approval** | Plan in `05_STEP_BY_STEP_IMPLEMENTATION_PLAN.md` §Phase 7 |
 | **Phase 8** | Astra Telephony Broker Integration *(awaiting client sign-off on `04_ASTRA_TELEPHONY_FEASIBILITY_AND_BROKER.md`)* | Pending client approval | `telephony.provider` remains `"none"` |
 | **Phase 9** | Playwright E2E acceptance suite (Rules A–I), security audit, `DEPLOYMENT.md` / `ROLLBACK.md` & final handover | Pending | — |
 
@@ -57,9 +58,10 @@
 - **Note for Client Demo:** Screens implemented end-to-end so far:
   - `/login` + Role Shell & Locale switcher (`FR` / `EN`)
   - `/[role]/workbench` (Screen 1)
-  - `/[role]/leads`, `/[role]/leads/[publicId]`, `/[role]/callbacks`, `/[role]/appointments`, `/[role]/history` (Screen 2)
+  - `/[role]/leads`, `/[role]/leads/[publicId]` (with Edit/Campaign Move & Soft-Archive), `/[role]/callbacks`, `/[role]/appointments`, `/[role]/history` (Screen 2)
   - `/[role]/imports`, `/[role]/imports/[id]` (Screen 5)
-  - Remaining placeholder pages shown neatly with live scope preview until Phase 7 (and Phase 6 if un-skipped): `/pipeline`, `/dashboard`, `/users`, `/campaigns`, `/settings`, `/audit-logs`.
+  - `/admin/campaigns` & `/admin/users` (consolidated under Admin's single `Administration` menu for Campaign->Team assignment, Teams & Managers, Users/Agents & session revocation)
+  - Remaining placeholder pages awaiting Phase 7 client approval (and Phase 6 if un-skipped): `/pipeline`, `/dashboard`, `/settings`, `/audit-logs`.
 
 ---
 
@@ -67,14 +69,14 @@
 
 - `npm run lint` — Passed (`0` errors)
 - `npm run typecheck` — Passed (`0` errors)
-- `npm run test` — Passed (`8/8` files, `29/29` tests on `hsb_bpo_core_app_test`)
+- `npm run test` — Passed (`9/9` files, `31/31` tests on `hsb_bpo_core_app_test`)
 - `npm run build` — Passed (Next.js `16.1.6` Turbopack production build)
-- Live HTTP multi-role verification (`agent1802`, `agent1803`, `manager`, `admin`) against `http://localhost:3005` — Passed (`200` scoped views, `403`/`404` agent guards on restricted export/import routes, single-campaign DOM check passed).
+- Live HTTP multi-role verification (`agent1802`, `agent1803`, `manager`, `admin`) against `http://localhost:3005` — Passed (`200` scoped views + Admin `/admin/campaigns` & `/admin/users`, `403`/`404` guards for Manager & Agent on `/api/admin/*`, `/[role]/campaigns`, export & imports).
 
 ---
 
 ## 5. Exact Next Steps When Resuming After Client Approval
 
 1. Confirm whether the client approves current UX/flows (and whether Kanban Phase 6 stays deferred or moves ahead of Dashboard).
-2. Implement **Phase 7** (`/[role]/dashboard` + `/admin/users`, `/admin/campaigns`, `/admin/settings`, `/admin/audit-logs`) following `05_STEP_BY_STEP_IMPLEMENTATION_PLAN.md` §Phase 7, keeping `kpiRegistry.ts` metrics strictly derived from Base 2 records (`COUNT(DISTINCT leadId)` for worked leads, zero-denominator safe ratios, and `Non disponible` for PBX calls until Phase 8).
+2. Implement **Phase 7** remaining modules (`/[role]/dashboard` + `/admin/settings`, `/admin/audit-logs`) following `05_STEP_BY_STEP_IMPLEMENTATION_PLAN.md` §Phase 7, keeping `kpiRegistry.ts` metrics strictly derived from Base 2 records (`COUNT(DISTINCT leadId)` for worked leads, zero-denominator safe ratios, and `Non disponible` for PBX calls until Phase 8).
 3. Proceed to **Phase 8** (Astra Telephony Broker Integration) once client signs off on `04_ASTRA_TELEPHONY_FEASIBILITY_AND_BROKER.md`, then **Phase 9** QA hardening & Playwright E2E handover.

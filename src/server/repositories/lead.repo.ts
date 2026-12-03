@@ -180,6 +180,7 @@ export function buildLeadScopeWhere(user: VerifiedUserContext): Prisma.LeadWhere
             teams: {
               some: {
                 teamId: { in: scopeTeamIds },
+                team: { isActive: true },
               },
             },
           },
@@ -192,6 +193,7 @@ export function buildLeadScopeWhere(user: VerifiedUserContext): Prisma.LeadWhere
                 teamMemberships: {
                   some: {
                     teamId: { in: scopeTeamIds },
+                    team: { isActive: true },
                   },
                 },
               },
@@ -228,6 +230,7 @@ export function buildCampaignScopeWhere(
     teams: {
       some: {
         teamId: { in: scopeTeamIds },
+        team: { isActive: true },
       },
     },
   };
@@ -423,7 +426,10 @@ export async function getLeadsFilterReferences(user: VerifiedUserContext) {
         ? {
             isActive: true,
             teamMemberships: {
-              some: { teamId: { in: scopeTeamIds.length ? scopeTeamIds : [BigInt(-1)] } },
+              some: {
+                teamId: { in: scopeTeamIds.length ? scopeTeamIds : [BigInt(-1)] },
+                team: { isActive: true },
+              },
             },
           }
         : { id: user.id };
@@ -440,7 +446,15 @@ export async function getLeadsFilterReferences(user: VerifiedUserContext) {
     prisma.campaign.findMany({
       where: campaignFilterWhere,
       orderBy: { name: "asc" },
-      select: { id: true, code: true, name: true },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        teams: {
+          where: { team: { isActive: true } },
+          select: { teamId: true },
+        },
+      },
     }),
     prisma.user.findMany({
       where: agentWhere,
@@ -450,6 +464,10 @@ export async function getLeadsFilterReferences(user: VerifiedUserContext) {
         fullName: true,
         agentCode: true,
         role: { select: { code: true } },
+        teamMemberships: {
+          where: { team: { isActive: true } },
+          select: { teamId: true },
+        },
       },
     }),
     prisma.leadStatus.findMany({
@@ -469,12 +487,14 @@ export async function getLeadsFilterReferences(user: VerifiedUserContext) {
       id: c.id.toString(),
       code: c.code,
       name: c.name,
+      teamIds: c.teams.map((t) => t.teamId.toString()),
     })),
     agents: agents.map((a) => ({
       id: a.id.toString(),
       fullName: a.fullName,
       agentCode: a.agentCode,
       roleCode: a.role.code,
+      teamIds: a.teamMemberships.map((m) => m.teamId.toString()),
     })),
     statuses: statuses.map((s) => ({
       id: s.id.toString(),
@@ -666,7 +686,8 @@ export class LeadRepoError extends Error {
       | "NOT_FOUND"
       | "FORBIDDEN_TARGET"
       | "VALIDATION_ERROR"
-      | "INVALID_CAMPAIGN",
+      | "INVALID_CAMPAIGN"
+      | "VERSION_CONFLICT",
     message: string
   ) {
     super(message);
@@ -680,6 +701,159 @@ export interface DuplicateWarningMatch {
   companyName: string | null;
   campaignName: string | null;
   phoneMasked: string | null;
+}
+
+export async function validateAgentsForCampaignIds(
+  user: VerifiedUserContext,
+  agentIds: bigint[],
+  campaignIds: bigint[],
+  tx?: Prisma.TransactionClient
+): Promise<Array<{ id: bigint; fullName: string; agentCode: string | null }>> {
+  const client = tx ?? prisma;
+  const uniqueAgentIds = Array.from(new Set(agentIds));
+  const uniqueCampaignIds = Array.from(new Set(campaignIds));
+  if (uniqueAgentIds.length === 0) return [];
+
+  const scopeTeamIds = Array.from(new Set([...user.managedTeamIds, ...user.teamIds]));
+  const agents = await client.user.findMany({
+    where: {
+      id: { in: uniqueAgentIds },
+      isActive: true,
+      role: { code: "AGENT" },
+      ...(user.dataScope === "TEAM"
+        ? {
+            teamMemberships: {
+              some: {
+                teamId: { in: scopeTeamIds.length ? scopeTeamIds : [BigInt(-1)] },
+                team: { isActive: true },
+              },
+            },
+          }
+        : {}),
+    },
+    select: {
+      id: true,
+      fullName: true,
+      agentCode: true,
+      teamMemberships: {
+        where: { team: { isActive: true } },
+        select: { teamId: true },
+      },
+    },
+    orderBy: [{ agentCode: "asc" }, { fullName: "asc" }],
+  });
+
+  if (agents.length !== uniqueAgentIds.length) {
+    throw new LeadRepoError(
+      "FORBIDDEN_TARGET",
+      "Target agent must be an active AGENT within your team scope."
+    );
+  }
+
+  if (uniqueCampaignIds.length > 0) {
+    const campaignTeamRows = await client.campaignTeam.findMany({
+      where: {
+        campaignId: { in: uniqueCampaignIds },
+        team: { isActive: true },
+      },
+      select: { campaignId: true, teamId: true },
+    });
+
+    const teamsByCampaign = new Map<bigint, Set<bigint>>();
+    for (const row of campaignTeamRows) {
+      let set = teamsByCampaign.get(row.campaignId);
+      if (!set) {
+        set = new Set<bigint>();
+        teamsByCampaign.set(row.campaignId, set);
+      }
+      set.add(row.teamId);
+    }
+
+    for (const cid of uniqueCampaignIds) {
+      const allowedTeams = teamsByCampaign.get(cid);
+      if (!allowedTeams || allowedTeams.size === 0) {
+        throw new LeadRepoError(
+          "FORBIDDEN_TARGET",
+          "Campaign has no active team assigned; lead must remain in unassigned pool until an active team is mapped."
+        );
+      }
+      for (const agent of agents) {
+        const hasMatch = agent.teamMemberships.some((m) => allowedTeams.has(m.teamId));
+        if (!hasMatch) {
+          throw new LeadRepoError(
+            "FORBIDDEN_TARGET",
+            "Target agent does not belong to an active team assigned to this campaign."
+          );
+        }
+      }
+    }
+  }
+
+  return agents.map((a) => ({
+    id: a.id,
+    fullName: a.fullName,
+    agentCode: a.agentCode,
+  }));
+}
+
+async function findScopedLeadDuplicates(
+  user: VerifiedUserContext,
+  phoneHash: string | null,
+  emailNormalized: string | null,
+  excludeLeadId?: bigint
+): Promise<DuplicateWarningMatch[]> {
+  if (!phoneHash && !emailNormalized) return [];
+
+  const dupConditions: Prisma.LeadWhereInput[] = [];
+  if (phoneHash) dupConditions.push({ phoneHash });
+  if (emailNormalized) dupConditions.push({ emailNormalized });
+
+  const candidateDups = await prisma.lead.findMany({
+    where: {
+      isArchived: false,
+      ...(excludeLeadId ? { id: { not: excludeLeadId } } : {}),
+      OR: dupConditions,
+    },
+    take: 10,
+    select: {
+      id: true,
+      publicId: true,
+      companyName: true,
+      phoneMasked: true,
+      phoneHash: true,
+      emailNormalized: true,
+      campaign: { select: { name: true } },
+    },
+  });
+
+  if (candidateDups.length === 0) return [];
+
+  const inScopeRows = await prisma.lead.findMany({
+    where: {
+      AND: [
+        buildLeadScopeWhere(user),
+        { id: { in: candidateDups.map((d) => d.id) } },
+      ],
+    },
+    select: { id: true },
+  });
+  const inScopeIds = new Set(inScopeRows.map((r) => r.id));
+
+  return candidateDups.map((d) => {
+    const phoneMatch = Boolean(phoneHash && d.phoneHash === phoneHash);
+    const emailMatch = Boolean(emailNormalized && d.emailNormalized === emailNormalized);
+    const matchType = phoneMatch && emailMatch ? "BOTH" : phoneMatch ? "PHONE" : "EMAIL";
+    const inScope = inScopeIds.has(d.id);
+
+    return {
+      inScope,
+      matchType,
+      publicId: inScope ? d.publicId : null,
+      companyName: inScope ? d.companyName : null,
+      campaignName: inScope ? d.campaign.name : null,
+      phoneMasked: inScope ? d.phoneMasked : null,
+    };
+  });
 }
 
 export async function createScopedLeadWithDuplicateCheck(
@@ -734,57 +908,12 @@ export async function createScopedLeadWithDuplicateCheck(
 
   // Check duplicate leads across database (redacting cross-scope details!)
   if (!input.confirmDuplicateOverride && (protectedPhone.phoneHash || emailNormalized)) {
-    const dupConditions: Prisma.LeadWhereInput[] = [];
-    if (protectedPhone.phoneHash) dupConditions.push({ phoneHash: protectedPhone.phoneHash });
-    if (emailNormalized) dupConditions.push({ emailNormalized });
-
-    const candidateDups = await prisma.lead.findMany({
-      where: { isArchived: false, OR: dupConditions },
-      take: 10,
-      select: {
-        id: true,
-        publicId: true,
-        companyName: true,
-        phoneMasked: true,
-        phoneHash: true,
-        emailNormalized: true,
-        campaign: { select: { name: true } },
-      },
-    });
-
-    if (candidateDups.length > 0) {
-      const inScopeRows = await prisma.lead.findMany({
-        where: {
-          AND: [
-            buildLeadScopeWhere(user),
-            { id: { in: candidateDups.map((d) => d.id) } },
-          ],
-        },
-        select: { id: true },
-      });
-      const inScopeIds = new Set(inScopeRows.map((r) => r.id));
-
-      const matches: DuplicateWarningMatch[] = candidateDups.map((d) => {
-        const phoneMatch = Boolean(
-          protectedPhone.phoneHash && d.phoneHash === protectedPhone.phoneHash
-        );
-        const emailMatch = Boolean(
-          emailNormalized && d.emailNormalized === emailNormalized
-        );
-        const matchType =
-          phoneMatch && emailMatch ? "BOTH" : phoneMatch ? "PHONE" : "EMAIL";
-        const inScope = inScopeIds.has(d.id);
-
-        return {
-          inScope,
-          matchType,
-          publicId: inScope ? d.publicId : null,
-          companyName: inScope ? d.companyName : null,
-          campaignName: inScope ? d.campaign.name : null,
-          phoneMasked: inScope ? d.phoneMasked : null,
-        };
-      });
-
+    const matches = await findScopedLeadDuplicates(
+      user,
+      protectedPhone.phoneHash,
+      emailNormalized
+    );
+    if (matches.length > 0) {
       return { status: "DUPLICATE_WARNING", matches };
     }
   }
@@ -792,23 +921,7 @@ export async function createScopedLeadWithDuplicateCheck(
   let targetOwnerId: bigint | null = null;
   if (input.ownerAgentId && /^\d+$/.test(input.ownerAgentId)) {
     targetOwnerId = BigInt(input.ownerAgentId);
-    const scopeTeamIds = Array.from(new Set([...user.managedTeamIds, ...user.teamIds]));
-    const targetUser = await prisma.user.findFirst({
-      where: {
-        id: targetOwnerId,
-        isActive: true,
-        ...(user.dataScope === "TEAM"
-          ? { teamMemberships: { some: { teamId: { in: scopeTeamIds } } } }
-          : {}),
-      },
-      select: { id: true },
-    });
-    if (!targetUser) {
-      throw new LeadRepoError(
-        "FORBIDDEN_TARGET",
-        "Target owner agent is inactive or outside your team scope."
-      );
-    }
+    await validateAgentsForCampaignIds(user, [targetOwnerId], [campaign.id]);
   }
 
   const newStatus = await prisma.leadStatus.findFirstOrThrow({
@@ -924,32 +1037,11 @@ export async function assignScopedLeads(
   }
 
   let targetAgentBigId: bigint | null = null;
-  let targetAgentLabel = "Pool non affecté";
   if (input.targetAgentId) {
     if (!/^\d+$/.test(input.targetAgentId)) {
       throw new LeadRepoError("FORBIDDEN_TARGET", "Invalid agent ID.");
     }
     targetAgentBigId = BigInt(input.targetAgentId);
-    const scopeTeamIds = Array.from(new Set([...user.managedTeamIds, ...user.teamIds]));
-    const agent = await prisma.user.findFirst({
-      where: {
-        id: targetAgentBigId,
-        isActive: true,
-        ...(user.dataScope === "TEAM"
-          ? { teamMemberships: { some: { teamId: { in: scopeTeamIds } } } }
-          : {}),
-      },
-      select: { id: true, fullName: true, agentCode: true },
-    });
-    if (!agent) {
-      throw new LeadRepoError(
-        "FORBIDDEN_TARGET",
-        "Target agent is inactive or outside your team scope."
-      );
-    }
-    targetAgentLabel = agent.agentCode
-      ? `${agent.fullName} (${agent.agentCode})`
-      : agent.fullName;
   }
 
   const now = new Date();
@@ -963,6 +1055,7 @@ export async function assignScopedLeads(
       select: {
         id: true,
         publicId: true,
+        campaignId: true,
         assignments: {
           where: { isActive: true },
           take: 1,
@@ -976,6 +1069,21 @@ export async function assignScopedLeads(
         "NOT_FOUND",
         "One or more selected leads were not found or lie outside your scope."
       );
+    }
+
+    let targetAgentLabel = "Pool non affecté";
+    if (targetAgentBigId) {
+      const [agent] = await validateAgentsForCampaignIds(
+        user,
+        [targetAgentBigId],
+        scopedLeads.map((l) => l.campaignId),
+        tx
+      );
+      if (agent) {
+        targetAgentLabel = agent.agentCode
+          ? `${agent.fullName} (${agent.agentCode})`
+          : agent.fullName;
+      }
     }
 
     let updatedCount = 0;
@@ -1124,4 +1232,390 @@ export async function addStandaloneLeadNote(
 
   if (!leadFound) return null;
   return findScopedLeadDetailByPublicId(user, publicId);
+}
+
+export async function updateScopedLead(
+  user: VerifiedUserContext,
+  publicId: string,
+  input: {
+    version: number;
+    campaignId?: string;
+    ownerAgentId?: string | null;
+    companyName: string;
+    contactName: string;
+    contactRole?: string | null;
+    city?: string | null;
+    postalCode?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    phoneAction: "KEEP" | "UPDATE" | "CLEAR";
+    notesSummary?: string | null;
+    confirmDuplicateOverride?: boolean;
+    defaultCountry: string;
+    maskPrefixDigits: number;
+    maskSuffixDigits: number;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+  }
+): Promise<
+  | { status: "NOT_FOUND" }
+  | { status: "DUPLICATE_WARNING"; matches: DuplicateWarningMatch[] }
+  | { status: "UPDATED"; lead: LeadDetailDto }
+> {
+  const existing = await prisma.lead.findFirst({
+    where: {
+      AND: [buildLeadScopeWhere(user), { publicId: publicId.trim() }],
+    },
+    select: {
+      id: true,
+      publicId: true,
+      version: true,
+      campaignId: true,
+      companyName: true,
+      contactName: true,
+      emailNormalized: true,
+      phoneHash: true,
+      phoneMasked: true,
+      assignments: {
+        where: { isActive: true },
+        take: 1,
+        select: { id: true, agentId: true },
+      },
+    },
+  });
+
+  if (!existing) {
+    return { status: "NOT_FOUND" };
+  }
+  if (existing.version !== input.version) {
+    throw new LeadRepoError(
+      "VERSION_CONFLICT",
+      "Lead was modified concurrently. Refresh before saving."
+    );
+  }
+
+  let nextCampaignId = existing.campaignId;
+  if (input.campaignId && input.campaignId !== existing.campaignId.toString()) {
+    if (!/^\d+$/.test(input.campaignId)) {
+      throw new LeadRepoError("INVALID_CAMPAIGN", "Invalid campaign ID.");
+    }
+    const targetCampaign = await prisma.campaign.findFirst({
+      where: {
+        AND: [buildCampaignScopeWhere(user), { id: BigInt(input.campaignId) }],
+      },
+      select: { id: true },
+    });
+    if (!targetCampaign) {
+      throw new LeadRepoError("INVALID_CAMPAIGN", "Target campaign not found or out of scope.");
+    }
+    nextCampaignId = targetCampaign.id;
+  }
+
+  const nextEmailNormalized = normalizeEmail(input.email);
+  if (input.email?.trim() && !nextEmailNormalized) {
+    throw new LeadRepoError("VALIDATION_ERROR", "Invalid email format.");
+  }
+
+  let phonePatch:
+    | {
+        phoneCiphertext: string | null;
+        phoneMasked: string | null;
+        phoneHash: string | null;
+        phoneState: "VALID" | "MISSING" | "INVALID";
+      }
+    | null = null;
+  let nextPhoneHashForDup: string | null = null;
+
+  if (input.phoneAction === "UPDATE") {
+    const protectedPhone = normalizeAndProtectPhone(
+      input.phone,
+      input.defaultCountry,
+      input.maskPrefixDigits,
+      input.maskSuffixDigits
+    );
+    phonePatch = {
+      phoneCiphertext: protectedPhone.phoneCiphertext,
+      phoneMasked: protectedPhone.phoneMasked,
+      phoneHash: protectedPhone.phoneHash,
+      phoneState: protectedPhone.phoneState,
+    };
+    nextPhoneHashForDup = protectedPhone.phoneHash;
+  } else if (input.phoneAction === "CLEAR") {
+    const emptyPhone = normalizeAndProtectPhone(
+      null,
+      input.defaultCountry,
+      input.maskPrefixDigits,
+      input.maskSuffixDigits
+    );
+    phonePatch = {
+      phoneCiphertext: emptyPhone.phoneCiphertext,
+      phoneMasked: emptyPhone.phoneMasked,
+      phoneHash: emptyPhone.phoneHash,
+      phoneState: emptyPhone.phoneState,
+    };
+  }
+
+  const emailChanged = nextEmailNormalized !== existing.emailNormalized;
+  const phoneChanged =
+    input.phoneAction === "UPDATE" && nextPhoneHashForDup !== existing.phoneHash;
+
+  if (!input.confirmDuplicateOverride && (phoneChanged || emailChanged)) {
+    const matches = await findScopedLeadDuplicates(
+      user,
+      phoneChanged ? nextPhoneHashForDup : null,
+      emailChanged ? nextEmailNormalized : null,
+      existing.id
+    );
+    if (matches.length > 0) {
+      return { status: "DUPLICATE_WARNING", matches };
+    }
+  }
+
+  const currentAssign = existing.assignments[0] ?? null;
+  let resolvedOwnerAction:
+    | { type: "KEEP" }
+    | { type: "RELEASE"; reason: string }
+    | { type: "ASSIGN"; agentId: bigint; reason: string } = { type: "KEEP" };
+
+  if (input.ownerAgentId !== undefined) {
+    if (!input.ownerAgentId) {
+      if (currentAssign) {
+        resolvedOwnerAction = {
+          type: "RELEASE",
+          reason: "Transfert vers pool non affecté (édition fiche)",
+        };
+      }
+    } else {
+      if (!/^\d+$/.test(input.ownerAgentId)) {
+        throw new LeadRepoError("FORBIDDEN_TARGET", "Invalid target agent ID.");
+      }
+      const nextAgentId = BigInt(input.ownerAgentId);
+      if (currentAssign?.agentId !== nextAgentId) {
+        await validateAgentsForCampaignIds(user, [nextAgentId], [nextCampaignId]);
+        resolvedOwnerAction = {
+          type: "ASSIGN",
+          agentId: nextAgentId,
+          reason: "Réaffectation lors de l'édition de la fiche",
+        };
+      }
+    }
+  } else if (nextCampaignId !== existing.campaignId && currentAssign) {
+    // Check if existing owner remains eligible under the target campaign
+    try {
+      await validateAgentsForCampaignIds(user, [currentAssign.agentId], [nextCampaignId]);
+    } catch {
+      resolvedOwnerAction = {
+        type: "RELEASE",
+        reason: "Campagne modifiée — retour au pool non affecté",
+      };
+    }
+  }
+
+  const now = new Date();
+  const campaignChanged = nextCampaignId !== existing.campaignId;
+
+  await prisma.$transaction(async (tx) => {
+    const versionBump = await tx.lead.updateMany({
+      where: {
+        id: existing.id,
+        version: input.version,
+        isArchived: false,
+      },
+      data: {
+        campaignId: nextCampaignId,
+        companyName: input.companyName.trim(),
+        contactName: input.contactName.trim(),
+        contactRole: input.contactRole?.trim() || null,
+        city: input.city?.trim() || null,
+        postalCode: input.postalCode?.trim() || null,
+        emailNormalized: nextEmailNormalized,
+        notesSummary: input.notesSummary?.trim() || null,
+        ...(phonePatch ?? {}),
+        lastActivityAt: now,
+        version: { increment: 1 },
+      },
+    });
+
+    if (versionBump.count !== 1) {
+      throw new LeadRepoError(
+        "VERSION_CONFLICT",
+        "Lead was modified concurrently. Refresh before saving."
+      );
+    }
+
+    if (campaignChanged) {
+      await tx.appointment.updateMany({
+        where: { leadId: existing.id },
+        data: { campaignId: nextCampaignId },
+      });
+    }
+
+    if (resolvedOwnerAction.type === "RELEASE" && currentAssign) {
+      await tx.leadAssignment.update({
+        where: { id: currentAssign.id },
+        data: { isActive: false, activeLeadId: null, releasedAt: now },
+      });
+      await tx.callback.updateMany({
+        where: { leadId: existing.id, status: CallbackStatus.PENDING },
+        data: {
+          status: CallbackStatus.CANCELLED,
+          pendingLeadId: null,
+          notes: resolvedOwnerAction.reason,
+        },
+      });
+      await tx.leadActivity.create({
+        data: {
+          leadId: existing.id,
+          actorId: user.id,
+          activityType: ActivityType.ASSIGNMENT,
+          fromAgentId: currentAssign.agentId,
+          summary: "Retour au pool non affecté",
+          notes: resolvedOwnerAction.reason,
+        },
+      });
+    } else if (resolvedOwnerAction.type === "ASSIGN") {
+      if (currentAssign) {
+        await tx.leadAssignment.update({
+          where: { id: currentAssign.id },
+          data: { isActive: false, activeLeadId: null, releasedAt: now },
+        });
+      }
+      await tx.leadAssignment.create({
+        data: {
+          leadId: existing.id,
+          agentId: resolvedOwnerAction.agentId,
+          assignedById: user.id,
+          isActive: true,
+          activeLeadId: existing.id,
+          reason: resolvedOwnerAction.reason,
+        },
+      });
+      await tx.callback.updateMany({
+        where: { leadId: existing.id, status: CallbackStatus.PENDING },
+        data: { assignedToId: resolvedOwnerAction.agentId },
+      });
+      await tx.leadActivity.create({
+        data: {
+          leadId: existing.id,
+          actorId: user.id,
+          activityType: ActivityType.ASSIGNMENT,
+          fromAgentId: currentAssign?.agentId ?? null,
+          toAgentId: resolvedOwnerAction.agentId,
+          summary: "Réaffectation prospect",
+          notes: resolvedOwnerAction.reason,
+        },
+      });
+    }
+
+    await tx.leadActivity.create({
+      data: {
+        leadId: existing.id,
+        actorId: user.id,
+        activityType: campaignChanged ? ActivityType.STATUS_CHANGE : ActivityType.NOTE,
+        summary: campaignChanged ? "Campagne et fiche mises à jour" : "Fiche prospect mise à jour",
+      },
+    });
+
+    await writeAuditLog(
+      {
+        actorId: user.id,
+        action: "LEAD_UPDATED",
+        entityType: "Lead",
+        entityId: existing.publicId,
+        before: {
+          companyName: existing.companyName,
+          contactName: existing.contactName,
+          campaignId: existing.campaignId.toString(),
+          phoneMasked: existing.phoneMasked,
+        },
+        after: {
+          companyName: input.companyName.trim(),
+          contactName: input.contactName.trim(),
+          campaignId: nextCampaignId.toString(),
+          phoneAction: input.phoneAction,
+        },
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+      },
+      tx
+    );
+  });
+
+  const updated = await findScopedLeadDetailByPublicId(user, publicId);
+  if (!updated) return { status: "NOT_FOUND" };
+  return { status: "UPDATED", lead: updated };
+}
+
+export async function archiveScopedLeads(
+  user: VerifiedUserContext,
+  input: {
+    publicIds: string[];
+    reason?: string | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+  }
+): Promise<{ archivedCount: number }> {
+  const uniqueIds = Array.from(
+    new Set(input.publicIds.map((id) => id.trim()).filter(Boolean))
+  );
+  if (uniqueIds.length === 0) {
+    throw new LeadRepoError("VALIDATION_ERROR", "No lead IDs provided.");
+  }
+
+  const now = new Date();
+  const reasonClean = input.reason?.trim() || "Archivé par gestionnaire";
+
+  return prisma.$transaction(async (tx) => {
+    const scopedLeads = await tx.lead.findMany({
+      where: {
+        AND: [buildLeadScopeWhere(user), { publicId: { in: uniqueIds } }],
+      },
+      select: { id: true, publicId: true, companyName: true },
+    });
+
+    if (scopedLeads.length !== uniqueIds.length) {
+      throw new LeadRepoError(
+        "NOT_FOUND",
+        "One or more selected leads were not found or lie outside your scope."
+      );
+    }
+
+    const leadIds = scopedLeads.map((l) => l.id);
+
+    await tx.leadAssignment.updateMany({
+      where: { leadId: { in: leadIds }, isActive: true },
+      data: { isActive: false, activeLeadId: null, releasedAt: now },
+    });
+
+    await tx.callback.updateMany({
+      where: { leadId: { in: leadIds }, status: CallbackStatus.PENDING },
+      data: { status: CallbackStatus.CANCELLED, pendingLeadId: null, notes: reasonClean },
+    });
+
+    await tx.lead.updateMany({
+      where: { id: { in: leadIds } },
+      data: {
+        isArchived: true,
+        archivedAt: now,
+        version: { increment: 1 },
+      },
+    });
+
+    for (const l of scopedLeads) {
+      await writeAuditLog(
+        {
+          actorId: user.id,
+          action: "LEAD_ARCHIVED",
+          entityType: "Lead",
+          entityId: l.publicId,
+          after: { companyName: l.companyName, reason: reasonClean },
+          ipAddress: input.ipAddress,
+          userAgent: input.userAgent,
+        },
+        tx
+      );
+    }
+
+    return { archivedCount: scopedLeads.length };
+  });
 }
