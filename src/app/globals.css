@@ -59,4 +59,32 @@
     background-color: rgb(15 23 42 / 0.45);
     backdrop-filter: blur(2px);
   }
+
+  /* Semantic <progress> distribution bar styling */
+  progress.hsb-progress {
+    appearance: none;
+    border: 0 solid;
+    overflow: clip;
+    --progress-bar-radius: 9999px;
+    border-radius: var(--progress-bar-radius);
+    background: var(--progress-bar-track, var(--surface-subtle));
+    block-size: 0.5rem;
+    inline-size: 100%;
+  }
+
+  progress.hsb-progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  progress.hsb-progress::-webkit-progress-value {
+    background: var(--progress-bar-fill, var(--brand-primary));
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size 0.3s ease;
+  }
+
+  progress.hsb-progress::-moz-progress-bar {
+    background: var(--progress-bar-fill, var(--brand-primary));
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size 0.3s ease;
+  }
 }

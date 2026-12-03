@@ -1,0 +1,21 @@
+Société,Contact,Poste,Numéro professionnel,E-mail,Ville,Code postal,Campagne,Surface,Secteur
+BTP Horizon Lyon,Marc Delacroix,Gérant,0612348001,m.delacroix@btphorizon.test,Lyon,69003,CEE_B2B,1200,Bâtiment
+Énergie Soleil SARL,Claire Fontaine,Directrice,0612348002,c.fontaine@energiesoleil.test,Toulouse,31000,CEE_B2B,850,Industrie
+Thermique Nord SAS,Olivier Laurent,DAF,+33612348003,o.laurent@thermiquenord.test,Lille,59000,CEE_B2B,2400,Logistique
+Climat Pro Aquitaine,Sophie Girard,Responsable,0612348004,s.girard@climatpro.test,Bordeaux,33000,CEE_B2B,620,Tertiaire
+Isolation Grand Est,Thomas Bernard,Président,0612348005,t.bernard@isolationge.test,Strasbourg,67000,CEE_B2B,1500,Bâtiment
+EcoFroid Bretagne,Nathalie Leroy,Acheteuse,+33612348006,n.leroy@ecofroid.test,Rennes,35000,CEE_B2B,980,Agroalimentaire
+Maçonnerie Durable,Julien Petit,Conducteur travaux,0612348007,j.petit@maconneriedurable.test,Nantes,44000,ASSURANCE_DECENNALE,,Gros oeuvre
+Couverture Loire,Amélie Roux,Co-gérante,0612348008,a.roux@couvertureloire.test,Angers,49000,ASSURANCE_DECENNALE,,Toiture
+Élec Bâtiment Sud,Franck Mercier,Dirigeant,+33612348009,f.mercier@elecbat.test,Marseille,13008,ASSURANCE_DECENNALE,,Électricité
+Plomberie Provence,Camille Fournier,Assistante direction,0612348010,c.fournier@plomberieprov.test,Aix-en-Provence,13100,ASSURANCE_DECENNALE,,CVC
+Charpente Savoie,Luc Clement,Gérant,0612348011,l.clement@charpentesavoie.test,Annecy,74000,ASSURANCE_DECENNALE,,Charpente
+Façades Rhône-Alpes,Hélène Bonnet,Directrice générale,+33612348012,h.bonnet@facadesra.test,Grenoble,38000,ASSURANCE_DECENNALE,,Ravalement
+Atelier Sans Tél,David Lefevre,Gérant,,d.lefevre@atelierst.test,Dijon,21000,CEE_B2B,450,Artisanat
+Garage Numéro Cassé,Pauline Garnier,Responsable,123-invalide,p.garnier@garagecasse.test,Nice,06000,ASSURANCE_DECENNALE,,Services
+,Sans Entreprise,Contact,0612348015,no-company@bad.test,Paris,75011,CEE_B2B,,Test
+Société Email Cassé,Jean Badmail,Directeur,0612348016,not-an-email-address,Tours,37000,CEE_B2B,,Test
+Doublon Alpha Existant,Jean Dupont,Dirigeant,+33612345601,alpha@doublon.test,Paris,75001,CEE_B2B,500,Doublon Équipe A
+Prospect Externe Test,Test Doublon,Directeur,+33612345606,externe@doublon.test,Marseille,13001,ASSURANCE_DECENNALE,,Doublon Équipe B
+Doublon Intra Fichier,Marc Bis,Gérant,0612348001,bis@btphorizon.test,Lyon,69003,CEE_B2B,1200,Doublon fichier
+Entreprise Alpha,Autre Contact,Commercial,+33612348020,autre@entreprisealpha.test,Lyon,69002,CEE_B2B,300,Doublon société+ville

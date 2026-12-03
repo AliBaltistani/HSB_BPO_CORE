@@ -66,6 +66,7 @@ enum DuplicateMatchType {
   PHONE
   EMAIL
   BOTH
+  COMPANY_CITY
 }
 
 enum DuplicateDecision {
@@ -296,6 +297,8 @@ model Lead {
   lastActivityAt    DateTime?         @map("last_activity_at")
   callAttemptsCount Int               @default(0) @map("call_attempts_count")
   version           Int               @default(1)
+  isArchived        Boolean           @default(false) @map("is_archived")
+  archivedAt        DateTime?         @map("archived_at")
   importBatchId     BigInt?           @map("import_batch_id")
   createdById       BigInt?           @map("created_by_id")
   createdAt         DateTime          @default(now()) @map("created_at")
@@ -317,6 +320,7 @@ model Lead {
   @@index([campaignId])
   @@index([statusId])
   @@index([stageId])
+  @@index([isArchived])
   @@index([phoneHash])
   @@index([emailNormalized])
   @@index([companyName])

@@ -163,7 +163,7 @@ const LEAD_DETAIL_SELECT = {
  */
 export function buildLeadScopeWhere(user: VerifiedUserContext): Prisma.LeadWhereInput {
   if (user.dataScope === "ALL") {
-    return {};
+    return { isArchived: false };
   }
 
   if (user.dataScope === "TEAM") {
@@ -173,6 +173,7 @@ export function buildLeadScopeWhere(user: VerifiedUserContext): Prisma.LeadWhere
     }
 
     return {
+      isArchived: false,
       OR: [
         {
           campaign: {
@@ -202,6 +203,7 @@ export function buildLeadScopeWhere(user: VerifiedUserContext): Prisma.LeadWhere
   }
 
   return {
+    isArchived: false,
     assignments: {
       some: {
         isActive: true,
@@ -729,7 +731,7 @@ export async function createScopedLeadWithDuplicateCheck(
     if (emailNormalized) dupConditions.push({ emailNormalized });
 
     const candidateDups = await prisma.lead.findMany({
-      where: { OR: dupConditions },
+      where: { isArchived: false, OR: dupConditions },
       take: 10,
       select: {
         id: true,

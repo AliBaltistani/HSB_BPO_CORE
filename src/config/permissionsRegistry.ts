@@ -16,6 +16,7 @@ export const PERMISSIONS = {
   DASHBOARD_VIEW_ALL: "dashboard.view_all",
   IMPORTS_EXECUTE: "imports.execute",
   IMPORTS_RESOLVE_DUPLICATES: "imports.resolve_duplicates",
+  IMPORTS_REVERT: "imports.revert",
   ADMIN_USERS: "admin.users",
   ADMIN_CAMPAIGNS: "admin.campaigns",
   ADMIN_SETTINGS: "admin.settings",
@@ -97,6 +98,10 @@ export const PERMISSION_DESCRIPTIONS: Record<
   [PERMISSIONS.IMPORTS_RESOLVE_DUPLICATES]: {
     module: "imports",
     description: "Review and resolve duplicate lead candidates",
+  },
+  [PERMISSIONS.IMPORTS_REVERT]: {
+    module: "imports",
+    description: "Revert untouched import batches safely without deleting worked leads",
   },
   [PERMISSIONS.ADMIN_USERS]: {
     module: "admin",
