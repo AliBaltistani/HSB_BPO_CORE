@@ -6,6 +6,7 @@ export const PERMISSIONS = {
   LEADS_VIEW_ALL: "leads.view_all",
   LEADS_EDIT: "leads.edit",
   LEADS_ASSIGN: "leads.assign",
+  LEADS_EXPORT_MASKED: "leads.export_masked",
   CALLBACKS_MANAGE: "callbacks.manage",
   APPOINTMENTS_MANAGE: "appointments.manage",
   PIPELINE_VIEW: "pipeline.view",
@@ -56,6 +57,10 @@ export const PERMISSION_DESCRIPTIONS: Record<
   [PERMISSIONS.LEADS_ASSIGN]: {
     module: "leads",
     description: "Assign and transfer active single-owner lead assignments",
+  },
+  [PERMISSIONS.LEADS_EXPORT_MASKED]: {
+    module: "leads",
+    description: "Export scoped lead tables to CSV with masked phone numbers",
   },
   [PERMISSIONS.CALLBACKS_MANAGE]: {
     module: "callbacks",

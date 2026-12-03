@@ -49,6 +49,52 @@ export interface SafeLeadDto {
   } | null;
 }
 
+export interface LeadLatestActivityDto {
+  activityType: string;
+  summary: string;
+  dispositionCode: string | null;
+  createdAt: string;
+}
+
+export interface LeadQueueListItemDto extends SafeLeadDto {
+  latestActivity: LeadLatestActivityDto | null;
+}
+
+export interface LeadAssignmentHistoryItemDto {
+  id: string;
+  agentName: string;
+  agentCode: string | null;
+  assignedByName: string | null;
+  isActive: boolean;
+  reason: string | null;
+  assignedAt: string;
+  releasedAt: string | null;
+}
+
+export interface LeadDetailDto extends SafeLeadDto {
+  sourceLabel: string;
+  campaignFieldSchema: Array<{ key: string; label: string; type?: string }>;
+  activities: Array<{
+    id: string;
+    activityType: string;
+    summary: string;
+    notes: string | null;
+    dispositionCode: string | null;
+    actorName: string | null;
+    actorAgentCode: string | null;
+    createdAt: string;
+  }>;
+  assignmentHistory: LeadAssignmentHistoryItemDto[];
+  appointments: Array<{
+    id: string;
+    scheduledAt: string;
+    locationOrChannel: string | null;
+    status: string;
+    notes: string | null;
+    agentName: string;
+  }>;
+}
+
 export interface LeadSafeRecordInput {
   id: bigint;
   publicId: string;

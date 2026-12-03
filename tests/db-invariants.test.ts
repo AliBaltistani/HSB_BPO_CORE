@@ -194,4 +194,16 @@ describe("MySQL 8 Database Ownership & Callback Invariants", () => {
 
     expect(nextCb.status).toBe(CallbackStatus.PENDING);
   });
+
+  it("ensures every application table runs on InnoDB with enforced Foreign Keys", async () => {
+    const nonInno = await testPrisma.$queryRawUnsafe<Array<{ TABLE_NAME: string; ENGINE: string }>>(
+      "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND ENGINE <> 'InnoDB'"
+    );
+    expect(nonInno).toEqual([]);
+
+    const fkCountRows = await testPrisma.$queryRawUnsafe<Array<{ cnt: bigint }>>(
+      "SELECT COUNT(*) AS cnt FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY'"
+    );
+    expect(Number(fkCountRows[0]?.cnt ?? 0)).toBeGreaterThanOrEqual(45);
+  });
 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PERMISSIONS } from "@/config/permissionsRegistry";
 import { requireApiUser } from "@/server/auth/require-user";
-import { findScopedLeadByPublicId } from "@/server/repositories/lead.repo";
+import { getLeadDetailService } from "@/server/services/leads.service";
 
 export async function GET(
   _req: NextRequest,
@@ -15,7 +15,7 @@ export async function GET(
   if (errorResponse) return errorResponse;
 
   const { publicId } = await context.params;
-  const lead = await findScopedLeadByPublicId(user, publicId);
+  const lead = await getLeadDetailService(user, publicId);
 
   if (!lead) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
