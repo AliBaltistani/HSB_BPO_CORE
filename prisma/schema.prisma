@@ -247,6 +247,8 @@ model Disposition {
   defaultNextActionId BigInt?         @map("default_next_action_id")
   requiresCallback    Boolean         @default(false) @map("requires_callback")
   requiresAppointment Boolean         @default(false) @map("requires_appointment")
+  countsAsWorked      Boolean         @default(true) @map("counts_as_worked")
+  countsAsReached     Boolean         @default(false) @map("counts_as_reached")
   sortOrder           Int             @map("sort_order")
   isActive            Boolean         @default(true) @map("is_active")
   targetStatus        LeadStatus      @relation(fields: [targetStatusId], references: [id])

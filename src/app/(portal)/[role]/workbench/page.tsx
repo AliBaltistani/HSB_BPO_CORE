@@ -1,17 +1,32 @@
 import { PERMISSIONS } from "@/config/permissionsRegistry";
-import { ScopedPortalPage } from "@/components/portal/scoped-portal-page";
+import { requireRolePageUser } from "@/server/auth/require-user";
+import { loadAgentWorkbenchPayload } from "@/server/services/workbench.service";
+import { AgentWorkbench } from "@/components/workbench/agent-workbench";
+
+export const dynamic = "force-dynamic";
 
 export default async function RoleWorkbenchPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ role: string }>;
+  searchParams: Promise<{ lead?: string; campaignId?: string }>;
 }) {
-  const { role } = await params;
+  const [{ role }, sp] = await Promise.all([params, searchParams]);
+  const user = await requireRolePageUser(role, [PERMISSIONS.WORKBENCH_ACCESS]);
+
+  const initialData = await loadAgentWorkbenchPayload(user, {
+    campaignId: sp.campaignId ?? null,
+    requestedLeadPublicId: sp.lead ?? null,
+  });
+
   return (
-    <ScopedPortalPage
-      roleParam={role}
-      titleKey="nav.workbench"
-      requiredAnyPermissions={[PERMISSIONS.WORKBENCH_ACCESS]}
+    <AgentWorkbench
+      initialData={initialData}
+      userId={user.id.toString()}
+      agentDisplayCode={user.agentCode ?? user.fullName}
+      roleSlug={user.roleSlug}
+      initialCampaignId={sp.campaignId ?? ""}
     />
   );
 }

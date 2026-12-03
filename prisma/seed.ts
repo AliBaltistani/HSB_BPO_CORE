@@ -382,6 +382,8 @@ async function main() {
       nextAction: "RETRY_CALL",
       requiresCallback: false,
       requiresAppointment: false,
+      countsAsWorked: true,
+      countsAsReached: false,
       sortOrder: 1,
     },
     {
@@ -391,6 +393,8 @@ async function main() {
       nextAction: "CALLBACK_SCHEDULED",
       requiresCallback: true,
       requiresAppointment: false,
+      countsAsWorked: true,
+      countsAsReached: true,
       sortOrder: 2,
     },
     {
@@ -400,6 +404,8 @@ async function main() {
       nextAction: "SEND_PROPOSAL",
       requiresCallback: false,
       requiresAppointment: false,
+      countsAsWorked: true,
+      countsAsReached: true,
       sortOrder: 3,
     },
     {
@@ -409,6 +415,8 @@ async function main() {
       nextAction: "PREPARE_RDV",
       requiresCallback: false,
       requiresAppointment: true,
+      countsAsWorked: true,
+      countsAsReached: true,
       sortOrder: 4,
     },
     {
@@ -418,6 +426,8 @@ async function main() {
       nextAction: "NONE",
       requiresCallback: false,
       requiresAppointment: false,
+      countsAsWorked: true,
+      countsAsReached: true,
       sortOrder: 5,
     },
     {
@@ -427,6 +437,8 @@ async function main() {
       nextAction: "NONE",
       requiresCallback: false,
       requiresAppointment: false,
+      countsAsWorked: true,
+      countsAsReached: false,
       sortOrder: 6,
     },
   ] as const;
@@ -443,6 +455,8 @@ async function main() {
         defaultNextActionId,
         requiresCallback: disp.requiresCallback,
         requiresAppointment: disp.requiresAppointment,
+        countsAsWorked: disp.countsAsWorked,
+        countsAsReached: disp.countsAsReached,
         sortOrder: disp.sortOrder,
       },
       update: {
@@ -451,6 +465,8 @@ async function main() {
         defaultNextActionId,
         requiresCallback: disp.requiresCallback,
         requiresAppointment: disp.requiresAppointment,
+        countsAsWorked: disp.countsAsWorked,
+        countsAsReached: disp.countsAsReached,
         sortOrder: disp.sortOrder,
       },
     });
