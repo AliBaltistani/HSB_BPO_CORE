@@ -46,7 +46,8 @@ describe("Foundation invariants", () => {
 
     for (const item of NAV_ITEMS) {
       expect(frKeys.has(item.labelKey)).toBe(true);
-      expect(item.href.startsWith("/")).toBe(true);
+      expect(item.subPath.length).toBeGreaterThan(0);
+      expect(item.subPath.startsWith("/")).toBe(false);
       for (const perm of item.requiredAnyPermissions) {
         expect(validPermissions.has(perm)).toBe(true);
       }

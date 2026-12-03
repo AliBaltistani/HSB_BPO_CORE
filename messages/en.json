@@ -32,11 +32,47 @@
   },
   "auth": {
     "signInTitle": "Sign in to HSB BPO Core",
+    "signInSubtitle": "Sign in with your work account to open your role-assigned workspace.",
     "emailLabel": "Email address",
+    "emailPlaceholder": "name@company.com",
     "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
     "signInButton": "Sign in",
+    "signingIn": "Signing in...",
     "signOutButton": "Sign out",
-    "invalidCredentials": "Invalid credentials or account disabled."
+    "invalidCredentials": "Invalid credentials, account locked, or disabled.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "shell": {
+    "navigationLabel": "Primary navigation",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "operationsGroup": "Operations",
+    "managementGroup": "Management & Import",
+    "adminGroup": "Administration",
+    "roleADMIN": "Administrator",
+    "roleMANAGER": "Manager",
+    "roleAGENT": "BPO Agent",
+    "agentCodeLabel": "Desk {code}",
+    "telephonyDisabledBadge": "Astra telephony: disabled",
+    "scopedLeadsLabel": "Leads visible in your authorized scope",
+    "workspaceReadyTitle": "Authenticated {role} workspace",
+    "workspaceReadyDescription": "Session verified against MySQL permissions and role route prefix.",
+    "phaseModulePlaceholder": "Full interactive workflow for this module activates in its dedicated build phase. Counts below already enforce database isolation.",
+    "activeOwnerColumn": "Owner",
+    "phoneMaskedColumn": "Masked phone",
+    "companyColumn": "Company",
+    "campaignColumn": "Campaign",
+    "statusColumn": "Status"
+  },
+  "nextActions": {
+    "CALL_FIRST": "First call",
+    "CALLBACK_SCHEDULED": "Callback scheduled",
+    "RETRY_CALL": "Retry call",
+    "SEND_PROPOSAL": "Send proposal",
+    "PREPARE_RDV": "Prepare appointment",
+    "NONE": "No action"
   },
   "common": {
     "loading": "Loading...",

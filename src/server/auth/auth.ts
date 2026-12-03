@@ -18,7 +18,9 @@ const useSecureCookies =
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: getRequiredSecret("AUTH_SECRET"),
-  trustHost: env.TRUST_PROXY || env.NODE_ENV !== "production",
+  // Auth.js v5 requires trustHost=true under production Next.js server;
+  // proxy/api-guard + redirect callback enforce APP_BASE_URL origin pinning when TRUST_PROXY=false.
+  trustHost: true,
   useSecureCookies,
   session: {
     strategy: "jwt",
@@ -93,19 +95,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
     async redirect({ url, baseUrl }) {
+      const canonicalBase = env.TRUST_PROXY ? baseUrl : env.APP_BASE_URL;
       if (url.startsWith("/") && !url.startsWith("//")) {
-        return `${baseUrl}${url}`;
+        return `${canonicalBase}${url}`;
       }
       try {
         const parsed = new URL(url);
-        const expected = new URL(baseUrl);
+        const expected = new URL(canonicalBase);
         if (parsed.origin === expected.origin) {
           return parsed.toString();
         }
       } catch {
-        // Fallback safely to baseUrl
+        // Fallback safely to canonicalBase
       }
-      return baseUrl;
+      return canonicalBase;
     },
   },
 });

@@ -4,7 +4,6 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { QueryProvider } from "@/components/providers/query-provider";
-// @ts-expect-error Next.js processes global CSS imports at build time.
 import "./globals.css";
 
 const inter = Inter({

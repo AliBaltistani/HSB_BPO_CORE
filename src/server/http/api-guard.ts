@@ -44,6 +44,22 @@ export function isTrustedMutationOrigin(req: NextRequest): boolean {
   const allowedOrigins = new Set<string>();
   if (configuredOrigin) {
     allowedOrigins.add(configuredOrigin);
+    try {
+      const parsedConfigured = new URL(configuredOrigin);
+      if (parsedConfigured.protocol === "http:") {
+        if (parsedConfigured.hostname === "localhost") {
+          allowedOrigins.add(
+            `http://127.0.0.1${parsedConfigured.port ? `:${parsedConfigured.port}` : ""}`
+          );
+        } else if (parsedConfigured.hostname === "127.0.0.1") {
+          allowedOrigins.add(
+            `http://localhost${parsedConfigured.port ? `:${parsedConfigured.port}` : ""}`
+          );
+        }
+      }
+    } catch {
+      // Ignore invalid URL
+    }
   }
 
   // Only examine request host header when TRUST_PROXY=true or local non-production dev
