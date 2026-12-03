@@ -1,10 +1,10 @@
 import { PERMISSIONS, type PermissionCode } from "./permissionsRegistry";
-import { ROUTES } from "./routes";
+import { buildRoleRoute, type RoleCode, type RoleRouteSlug } from "./routes";
 
 export interface NavItemConfig {
   key: string;
   labelKey: string;
-  href: string;
+  subPath: string;
   icon:
     | "headset"
     | "list"
@@ -22,11 +22,26 @@ export interface NavItemConfig {
   group: "operations" | "management" | "admin";
 }
 
+export interface ResolvedNavItem extends NavItemConfig {
+  href: string;
+}
+
 export const NAV_ITEMS: readonly NavItemConfig[] = [
+  {
+    key: "dashboard",
+    labelKey: "nav.dashboard",
+    subPath: "dashboard",
+    icon: "bar-chart-3",
+    requiredAnyPermissions: [
+      PERMISSIONS.DASHBOARD_VIEW_TEAM,
+      PERMISSIONS.DASHBOARD_VIEW_ALL,
+    ],
+    group: "management",
+  },
   {
     key: "workbench",
     labelKey: "nav.workbench",
-    href: ROUTES.workbench,
+    subPath: "workbench",
     icon: "headset",
     requiredAnyPermissions: [PERMISSIONS.WORKBENCH_ACCESS],
     group: "operations",
@@ -34,7 +49,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "leads",
     labelKey: "nav.leads",
-    href: ROUTES.leads,
+    subPath: "leads",
     icon: "list",
     requiredAnyPermissions: [
       PERMISSIONS.LEADS_VIEW,
@@ -46,7 +61,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "callbacks",
     labelKey: "nav.callbacks",
-    href: ROUTES.callbacks,
+    subPath: "callbacks",
     icon: "phone-forwarded",
     requiredAnyPermissions: [PERMISSIONS.CALLBACKS_MANAGE],
     group: "operations",
@@ -54,7 +69,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "appointments",
     labelKey: "nav.appointments",
-    href: ROUTES.appointments,
+    subPath: "appointments",
     icon: "calendar-check",
     requiredAnyPermissions: [PERMISSIONS.APPOINTMENTS_MANAGE],
     group: "operations",
@@ -62,7 +77,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "history",
     labelKey: "nav.history",
-    href: ROUTES.history,
+    subPath: "history",
     icon: "history",
     requiredAnyPermissions: [
       PERMISSIONS.LEADS_VIEW,
@@ -74,26 +89,15 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "pipeline",
     labelKey: "nav.pipeline",
-    href: ROUTES.pipeline,
+    subPath: "pipeline",
     icon: "kanban",
     requiredAnyPermissions: [PERMISSIONS.PIPELINE_VIEW],
     group: "operations",
   },
   {
-    key: "dashboard",
-    labelKey: "nav.dashboard",
-    href: ROUTES.dashboard,
-    icon: "bar-chart-3",
-    requiredAnyPermissions: [
-      PERMISSIONS.DASHBOARD_VIEW_TEAM,
-      PERMISSIONS.DASHBOARD_VIEW_ALL,
-    ],
-    group: "management",
-  },
-  {
     key: "imports",
     labelKey: "nav.imports",
-    href: ROUTES.imports,
+    subPath: "imports",
     icon: "upload",
     requiredAnyPermissions: [PERMISSIONS.IMPORTS_EXECUTE],
     group: "management",
@@ -101,7 +105,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "adminUsers",
     labelKey: "nav.adminUsers",
-    href: ROUTES.adminUsers,
+    subPath: "users",
     icon: "users",
     requiredAnyPermissions: [PERMISSIONS.ADMIN_USERS],
     group: "admin",
@@ -109,7 +113,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "adminCampaigns",
     labelKey: "nav.adminCampaigns",
-    href: ROUTES.adminCampaigns,
+    subPath: "campaigns",
     icon: "megaphone",
     requiredAnyPermissions: [PERMISSIONS.ADMIN_CAMPAIGNS],
     group: "admin",
@@ -117,7 +121,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "adminSettings",
     labelKey: "nav.adminSettings",
-    href: ROUTES.adminSettings,
+    subPath: "settings",
     icon: "settings",
     requiredAnyPermissions: [PERMISSIONS.ADMIN_SETTINGS],
     group: "admin",
@@ -125,9 +129,21 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     key: "adminAuditLogs",
     labelKey: "nav.adminAuditLogs",
-    href: ROUTES.adminAuditLogs,
+    subPath: "audit-logs",
     icon: "shield-check",
     requiredAnyPermissions: [PERMISSIONS.ADMIN_AUDIT_LOGS],
     group: "admin",
   },
 ] as const;
+
+export function getNavItemsForRole(
+  roleCodeOrSlug: RoleCode | RoleRouteSlug,
+  grantedPermissions: ReadonlySet<PermissionCode>
+): ResolvedNavItem[] {
+  return NAV_ITEMS.filter((item) =>
+    item.requiredAnyPermissions.some((perm) => grantedPermissions.has(perm))
+  ).map((item) => ({
+    ...item,
+    href: buildRoleRoute(roleCodeOrSlug, item.subPath),
+  }));
+}

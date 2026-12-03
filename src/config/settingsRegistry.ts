@@ -1,6 +1,6 @@
 export type SettingType = "string" | "number" | "boolean";
 
-export type SettingCategory = "ui" | "queue" | "workbench" | "import" | "security" | "telephony";
+export type SettingCategory = "ui" | "queue" | "workbench" | "import" | "security" | "auth" | "telephony";
 
 export interface SettingDefinition<T = string | number | boolean> {
   key: string;
@@ -124,6 +124,30 @@ export const SETTING_REGISTRY = {
     type: "boolean",
     defaultValue: true,
     description: "Enforce secure cookies and HSTS headers in production.",
+    isPublicToClient: false,
+  },
+  "auth.maxFailedLogins": {
+    key: "auth.maxFailedLogins",
+    category: "auth",
+    type: "number",
+    defaultValue: 5,
+    description: "Consecutive failed credential logins before temporary account lockout.",
+    isPublicToClient: false,
+  },
+  "auth.lockoutMinutes": {
+    key: "auth.lockoutMinutes",
+    category: "auth",
+    type: "number",
+    defaultValue: 15,
+    description: "Duration in minutes of temporary login lockout after maxFailedLogins.",
+    isPublicToClient: false,
+  },
+  "auth.sessionMaxAgeHours": {
+    key: "auth.sessionMaxAgeHours",
+    category: "auth",
+    type: "number",
+    defaultValue: 12,
+    description: "Maximum lifetime in hours for authenticated BPO sessions.",
     isPublicToClient: false,
   },
   "telephony.provider": {

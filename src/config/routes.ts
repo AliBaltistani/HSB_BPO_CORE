@@ -1,20 +1,67 @@
+export type RoleCode = "ADMIN" | "MANAGER" | "AGENT";
+export type RoleRouteSlug = "admin" | "manager" | "agent";
+
+const ROLE_CODE_TO_SLUG: Record<RoleCode, RoleRouteSlug> = {
+  ADMIN: "admin",
+  MANAGER: "manager",
+  AGENT: "agent",
+};
+
+export function isValidRoleRouteSlug(value: string): value is RoleRouteSlug {
+  return value === "admin" || value === "manager" || value === "agent";
+}
+
+export function getRoleRouteSlug(roleCode: string): RoleRouteSlug {
+  const normalized = roleCode.trim().toUpperCase();
+  if (normalized === "ADMIN" || normalized === "MANAGER" || normalized === "AGENT") {
+    return ROLE_CODE_TO_SLUG[normalized];
+  }
+  return "agent";
+}
+
+export function getRoleHomeRoute(roleCode: string): string {
+  const slug = getRoleRouteSlug(roleCode);
+  return slug === "agent" ? "/agent/workbench" : `/${slug}/dashboard`;
+}
+
+export function buildRoleRoute(roleCodeOrSlug: string, subPath: string): string {
+  const slug = isValidRoleRouteSlug(roleCodeOrSlug)
+    ? roleCodeOrSlug
+    : getRoleRouteSlug(roleCodeOrSlug);
+  const cleanSub = subPath.replace(/^\/+/, "");
+  return `/${slug}/${cleanSub}`;
+}
+
+export function getRoleRoutes(roleCodeOrSlug: string) {
+  const slug = isValidRoleRouteSlug(roleCodeOrSlug)
+    ? roleCodeOrSlug
+    : getRoleRouteSlug(roleCodeOrSlug);
+
+  return {
+    home: slug === "agent" ? `/${slug}/workbench` : `/${slug}/dashboard`,
+    workbench: `/${slug}/workbench`,
+    leads: `/${slug}/leads`,
+    leadDetail: (publicId: string) => `/${slug}/leads/${publicId}`,
+    callbacks: `/${slug}/callbacks`,
+    appointments: `/${slug}/appointments`,
+    history: `/${slug}/history`,
+    pipeline: `/${slug}/pipeline`,
+    dashboard: `/${slug}/dashboard`,
+    imports: `/${slug}/imports`,
+    importBatch: (id: string | number | bigint) => `/${slug}/imports/${String(id)}`,
+    users: `/${slug}/users`,
+    campaigns: `/${slug}/campaigns`,
+    settings: `/${slug}/settings`,
+    auditLogs: `/${slug}/audit-logs`,
+  };
+}
+
 export const ROUTES = {
   home: "/",
   login: "/login",
-  workbench: "/workbench",
-  leads: "/leads",
-  leadDetail: (id: string | number | bigint) => `/leads/${String(id)}`,
-  callbacks: "/callbacks",
-  appointments: "/appointments",
-  history: "/history",
-  pipeline: "/pipeline",
-  dashboard: "/dashboard",
-  imports: "/imports",
-  importBatch: (id: string | number | bigint) => `/imports/${String(id)}`,
-  adminUsers: "/admin/users",
-  adminCampaigns: "/admin/campaigns",
-  adminSettings: "/admin/settings",
-  adminAuditLogs: "/admin/audit-logs",
+  roleRoot: (roleCodeOrSlug: string) =>
+    buildRoleRoute(roleCodeOrSlug, "").replace(/\/$/, ""),
+  forRole: getRoleRoutes,
   api: {
     health: "/api/health",
     authPrefix: "/api/auth",
@@ -24,8 +71,8 @@ export const ROUTES = {
     telephonyDial: "/api/telephony/dial",
     telephonyStatus: "/api/telephony/status",
     leads: "/api/leads",
-    leadById: (id: string | number | bigint) => `/api/leads/${String(id)}`,
-    leadAssign: (id: string | number | bigint) => `/api/leads/${String(id)}/assign`,
+    leadById: (publicId: string) => `/api/leads/${publicId}`,
+    leadAssign: (publicId: string) => `/api/leads/${publicId}/assign`,
     leadsBulkAssign: "/api/leads/bulk-assign",
     callbacks: "/api/callbacks",
     callbackById: (id: string | number | bigint) => `/api/callbacks/${String(id)}`,

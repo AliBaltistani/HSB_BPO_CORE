@@ -32,11 +32,47 @@
   },
   "auth": {
     "signInTitle": "Connexion HSB BPO Core",
+    "signInSubtitle": "Connectez-vous avec votre compte professionnel pour accéder à votre espace de travail.",
     "emailLabel": "Adresse e-mail",
+    "emailPlaceholder": "prenom.nom@entreprise.fr",
     "passwordLabel": "Mot de passe",
+    "passwordPlaceholder": "Saisissez votre mot de passe",
     "signInButton": "Se connecter",
+    "signingIn": "Connexion en cours...",
     "signOutButton": "Déconnexion",
-    "invalidCredentials": "Identifiants invalides ou compte désactivé."
+    "invalidCredentials": "Identifiants invalides, compte verrouillé ou désactivé.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
+  },
+  "shell": {
+    "navigationLabel": "Navigation principale",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "operationsGroup": "Opérations",
+    "managementGroup": "Pilotage & Import",
+    "adminGroup": "Administration",
+    "roleADMIN": "Administrateur",
+    "roleMANAGER": "Superviseur",
+    "roleAGENT": "Agent BPO",
+    "agentCodeLabel": "Poste {code}",
+    "telephonyDisabledBadge": "Téléphonie Astra : inactive",
+    "scopedLeadsLabel": "Leads visibles dans votre périmètre",
+    "workspaceReadyTitle": "Espace sécurisé {role}",
+    "workspaceReadyDescription": "Session vérifiée en base de données et filtrée selon vos droits d'accès.",
+    "phaseModulePlaceholder": "Ce module opérationnel sera activé dans la phase dédiée. La liste ci-dessous reflète déjà vos accès réels en base.",
+    "activeOwnerColumn": "Propriétaire",
+    "phoneMaskedColumn": "Téléphone masqué",
+    "companyColumn": "Société",
+    "campaignColumn": "Campagne",
+    "statusColumn": "Statut"
+  },
+  "nextActions": {
+    "CALL_FIRST": "Premier appel",
+    "CALLBACK_SCHEDULED": "Rappel planifié",
+    "RETRY_CALL": "Relance appel",
+    "SEND_PROPOSAL": "Envoyer proposition",
+    "PREPARE_RDV": "Préparer RDV",
+    "NONE": "Aucune action"
   },
   "common": {
     "loading": "Chargement...",

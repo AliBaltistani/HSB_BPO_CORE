@@ -120,6 +120,9 @@ model User {
   roleId           BigInt           @map("role_id")
   locale           String           @default("fr") @db.VarChar(10)
   isActive         Boolean          @default(true) @map("is_active")
+  failedLogins     Int              @default(0) @map("failed_logins")
+  lockedUntil      DateTime?        @map("locked_until")
+  tokenVersion     Int              @default(1) @map("token_version")
   lastLoginAt      DateTime?        @map("last_login_at")
   createdAt        DateTime         @default(now()) @map("created_at")
   updatedAt        DateTime         @updatedAt @map("updated_at")
@@ -269,6 +272,7 @@ model NextActionType {
 
 model Lead {
   id                BigInt            @id @default(autoincrement())
+  publicId          String            @unique @default(cuid()) @map("public_id") @db.VarChar(36)
   campaignId        BigInt            @map("campaign_id")
   companyName       String            @map("company_name") @db.VarChar(200)
   contactName       String            @map("contact_name") @db.VarChar(150)
@@ -289,6 +293,7 @@ model Lead {
   lastWorkedAt      DateTime?         @map("last_worked_at")
   lastActivityAt    DateTime?         @map("last_activity_at")
   callAttemptsCount Int               @default(0) @map("call_attempts_count")
+  version           Int               @default(1)
   importBatchId     BigInt?           @map("import_batch_id")
   createdById       BigInt?           @map("created_by_id")
   createdAt         DateTime          @default(now()) @map("created_at")
