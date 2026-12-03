@@ -16,6 +16,7 @@ import { NativeDialog } from "@/components/ui/native-dialog";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { AgentOption } from "@/components/leads/lead-detail-view";
+import { Screen2Subnav } from "@/components/leads/screen2-subnav";
 
 export interface CallbackItemDto {
   id: string;
@@ -74,6 +75,7 @@ export function CallbacksClient({
   canFilterAgents,
 }: CallbacksClientProps) {
   const tCb = useTranslations("callbacks");
+  const tShell = useTranslations("shell");
   const tLeads = useTranslations("leads");
   const tWb = useTranslations("workbench");
   const tCommon = useTranslations("common");
@@ -156,21 +158,26 @@ export function CallbacksClient({
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+          {tShell("eyebrowPlatform")}
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[26px]">
           {tCb("title")}
         </h1>
-        <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {tCb("subtitle")}
         </p>
       </div>
+
+      <Screen2Subnav roleSlug={roleSlug} />
 
       {banner ? (
         <div
           role={banner.type === "err" ? "alert" : "status"}
           className={cn(
-            "rounded-lg border px-4 py-2 text-sm",
+            "rounded-xl border px-4 py-2.5 text-sm",
             banner.type === "err"
               ? "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]"
               : "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
@@ -188,7 +195,11 @@ export function CallbacksClient({
             <Button
               key={b.id}
               size="sm"
-              variant={active ? "default" : "outline"}
+              variant={active ? "soft" : "outline"}
+              className={cn(
+                "rounded-full px-4",
+                active && "border-[var(--brand-primary-border)]"
+              )}
               onClick={async () => {
                 setBucket(b.id);
                 await fetchCallbacks({ bucket: b.id, page: 1 });
@@ -209,11 +220,18 @@ export function CallbacksClient({
             </Label>
             <Select
               id="cb-camp"
-              value={campaignId}
+              value={
+                campaignId ||
+                (data.filterOptions.campaigns.length === 1
+                  ? data.filterOptions.campaigns[0]!.id
+                  : "")
+              }
               onChange={(e) => setCampaignId(e.target.value)}
               className="w-48"
             >
-              <option value="">{tLeads("filterAllCampaigns")}</option>
+              {data.filterOptions.campaigns.length !== 1 ? (
+                <option value="">{tLeads("filterAllCampaigns")}</option>
+              ) : null}
               {data.filterOptions.campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

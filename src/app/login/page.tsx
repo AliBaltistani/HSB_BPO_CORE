@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ShieldCheck } from "lucide-react";
 import { getVerifiedUser } from "@/server/auth/require-user";
 import { getRoleHomeRoute } from "@/config/routes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,27 +14,23 @@ export default async function LoginPage() {
     redirect(getRoleHomeRoute(verifiedUser.roleCode));
   }
 
-  const [tApp, tAuth] = await Promise.all([
-    getTranslations("app"),
+  const [tShell, tAuth] = await Promise.all([
+    getTranslations("shell"),
     getTranslations("auth"),
   ]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--surface-canvas)]">
       <header className="border-b border-[var(--border-subtle)] bg-[var(--surface-card)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--brand-primary)] text-white shadow-xs">
-              <ShieldCheck aria-hidden="true" className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="block text-base font-semibold tracking-tight text-[var(--text-primary)]">
-                {tApp("name")}
-              </span>
-              <span className="block text-xs text-[var(--text-secondary)]">
-                {tApp("subtitle")}
-              </span>
-            </div>
+        <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col leading-tight">
+            <span className="inline-flex items-baseline gap-1 text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              <span className="text-[var(--brand-primary)]">{tShell("brandPrefix")}</span>
+              <span>{tShell("brandSuffix")}</span>
+            </span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              {tShell("brandTagline")}
+            </span>
           </div>
           <LocaleSwitcher />
         </div>
@@ -47,7 +42,10 @@ export default async function LoginPage() {
       >
         <Card className="w-full">
           <CardHeader>
-            <CardTitle className="text-xl" id="login-heading">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+              {tShell("eyebrowPlatform")}
+            </p>
+            <CardTitle className="mt-1 text-2xl font-bold" id="login-heading">
               {tAuth("signInTitle")}
             </CardTitle>
             <CardDescription>{tAuth("signInSubtitle")}</CardDescription>
@@ -57,6 +55,13 @@ export default async function LoginPage() {
           </CardContent>
         </Card>
       </main>
+
+      <footer className="border-t border-[var(--border-subtle)]/70 bg-[var(--surface-canvas)]">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-[var(--text-muted)] sm:px-6 lg:px-8">
+          <span>{tShell("footerLeft")}</span>
+          <span>{tShell("footerRight")}</span>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -32,6 +32,7 @@ import {
   LeadDetailView,
   type AgentOption,
 } from "@/components/leads/lead-detail-view";
+import { Screen2Subnav } from "@/components/leads/screen2-subnav";
 
 export interface LeadsQueuePayload {
   items: LeadQueueListItemDto[];
@@ -73,9 +74,11 @@ export function LeadsQueueClient({
   canExport,
 }: LeadsQueueClientProps) {
   const tLeads = useTranslations("leads");
+  const tShell = useTranslations("shell");
   const tStatus = useTranslations("statuses");
   const tNa = useTranslations("nextActions");
   const tOut = useTranslations("outcomes");
+  const tHist = useTranslations("history");
   const tWb = useTranslations("workbench");
   const tCommon = useTranslations("common");
 
@@ -275,14 +278,17 @@ export function LeadsQueueClient({
   const exportUrl = `${ROUTES.api.leadsExport}?${buildQueryString({ page: 1 })}`;
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-5">
-      {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      {/* Header Row matching PNG 02 */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+            {tShell("eyebrowPlatform")}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[26px]">
             {tLeads("title")}
           </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {tLeads("subtitle")}
           </p>
         </div>
@@ -293,17 +299,17 @@ export function LeadsQueueClient({
               <div className="relative">
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[var(--text-muted)]"
+                  className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--text-muted)]"
                 />
                 <Input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={tLeads("searchPlaceholder")}
-                  className="w-60 pl-8"
+                  className="w-60 pl-9"
                 />
               </div>
-              <Button type="submit" variant="outline" size="sm">
+              <Button type="submit" variant="outline" size="default">
                 <span>{tCommon("search")}</span>
               </Button>
             </form>
@@ -312,7 +318,7 @@ export function LeadsQueueClient({
           {canExport ? (
             <a
               href={exportUrl}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] px-3.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)]"
             >
               <Download aria-hidden="true" className="h-4 w-4" />
               <span>{tLeads("exportCsv")}</span>
@@ -335,17 +341,19 @@ export function LeadsQueueClient({
         </div>
       </div>
 
+      <Screen2Subnav roleSlug={roleSlug} />
+
       {banner ? (
         <div
           role="status"
           aria-live="polite"
-          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2 text-sm text-[var(--status-success-text)]"
+          className="rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2.5 text-sm text-[var(--status-success-text)]"
         >
           {banner}
         </div>
       ) : null}
 
-      {/* Status Tabs */}
+      {/* Rounded Status Pills matching PNG 02 */}
       <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((code) => {
           const active = statusTab === code;
@@ -354,7 +362,11 @@ export function LeadsQueueClient({
             <Button
               key={code}
               size="sm"
-              variant={active ? "default" : "outline"}
+              variant={active ? "soft" : "outline"}
+              className={cn(
+                "rounded-full px-4",
+                active && "border-[var(--brand-primary-border)]"
+              )}
               onClick={async () => {
                 setStatusTab(code);
                 await fetchQueue({ status: code, page: 1 });
@@ -377,11 +389,18 @@ export function LeadsQueueClient({
               </Label>
               <Select
                 id="lq-campaign"
-                value={campaignId}
+                value={
+                  campaignId ||
+                  (data.filterOptions.campaigns.length === 1
+                    ? data.filterOptions.campaigns[0]!.id
+                    : "")
+                }
                 onChange={(e) => setCampaignId(e.target.value)}
                 className="w-44"
               >
-                <option value="">{tLeads("filterAllCampaigns")}</option>
+                {data.filterOptions.campaigns.length !== 1 ? (
+                  <option value="">{tLeads("filterAllCampaigns")}</option>
+                ) : null}
                 {data.filterOptions.campaigns.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -664,7 +683,9 @@ export function LeadsQueueClient({
                               <p className="font-medium text-[var(--text-primary)]">
                                 {lead.latestActivity.dispositionCode
                                   ? tOut(lead.latestActivity.dispositionCode)
-                                  : lead.latestActivity.summary}
+                                  : lead.latestActivity.activityType === "NOTE"
+                                    ? lead.latestActivity.summary
+                                    : tHist(`type${lead.latestActivity.activityType}`)}
                               </p>
                               <p className="font-mono text-[11px] text-[var(--text-muted)]">
                                 {formatDateTimeInTz(
@@ -685,7 +706,7 @@ export function LeadsQueueClient({
                             <Button
                               type="button"
                               size="sm"
-                              variant="outline"
+                              variant="soft"
                               onClick={() => handleOpenDrawer(lead.publicId)}
                             >
                               <span>{tLeads("viewDrawer")}</span>
@@ -696,7 +717,7 @@ export function LeadsQueueClient({
                                 lead.publicId
                               )}`}
                               aria-label={tLeads("openInWorkbench")}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)]"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)]"
                             >
                               <Headset aria-hidden="true" className="h-4 w-4" />
                             </Link>

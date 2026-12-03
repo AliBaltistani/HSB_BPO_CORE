@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { AgentOption } from "@/components/leads/lead-detail-view";
+import { Screen2Subnav } from "@/components/leads/screen2-subnav";
 
 export interface HistoryItemDto {
   id: string;
@@ -64,6 +65,7 @@ export function HistoryClient({
   canFilterAgents,
 }: HistoryClientProps) {
   const tHist = useTranslations("history");
+  const tShell = useTranslations("shell");
   const tLeads = useTranslations("leads");
   const tOut = useTranslations("outcomes");
   const tCommon = useTranslations("common");
@@ -104,15 +106,20 @@ export function HistoryClient({
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+          {tShell("eyebrowPlatform")}
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[26px]">
           {tHist("title")}
         </h1>
-        <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {tHist("subtitle")}
         </p>
       </div>
+
+      <Screen2Subnav roleSlug={roleSlug} />
 
       <Card>
         <CardContent className="p-4">
@@ -168,11 +175,18 @@ export function HistoryClient({
                 </Label>
                 <Select
                   id="hist-camp"
-                  value={campaignId}
+                  value={
+                    campaignId ||
+                    (data.filterOptions.campaigns.length === 1
+                      ? data.filterOptions.campaigns[0]!.id
+                      : "")
+                  }
                   onChange={(e) => setCampaignId(e.target.value)}
                   className="w-44"
                 >
-                  <option value="">{tLeads("filterAllCampaigns")}</option>
+                  {data.filterOptions.campaigns.length !== 1 ? (
+                    <option value="">{tLeads("filterAllCampaigns")}</option>
+                  ) : null}
                   {data.filterOptions.campaigns.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -267,11 +281,11 @@ export function HistoryClient({
                         <Badge variant="neutral">
                           <span>{tHist(`type${item.activityType}`)}</span>
                         </Badge>
-                        <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
-                          {item.dispositionCode
-                            ? tOut(item.dispositionCode)
-                            : item.summary}
-                        </p>
+                        {item.dispositionCode ? (
+                          <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
+                            {tOut(item.dispositionCode)}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
                         {item.notes ?? tCommon("noData")}

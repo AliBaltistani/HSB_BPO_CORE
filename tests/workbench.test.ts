@@ -8,6 +8,7 @@ import {
   loadAgentWorkbenchPayload,
   qualifyLeadService,
 } from "@/server/services/workbench.service";
+import { getLeadFilterRefsService } from "@/server/services/leads.service";
 import { normalizeAndProtectPhone } from "@/server/crypto/phone";
 
 describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", () => {
@@ -22,6 +23,7 @@ describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", (
   });
 
   let campaignId: bigint;
+  let secondCampaignId: bigint;
   let teamId: bigint;
   let agent1802Id: bigint;
   let agent1803Id: bigint;
@@ -198,18 +200,36 @@ describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", (
       update: {},
     });
 
+    const secondCampaign = await testPrisma.campaign.upsert({
+      where: { code: "WB_DECENNALE_TEST" },
+      create: {
+        code: "WB_DECENNALE_TEST",
+        name: "WB Decennale Campaign",
+        fieldSchema: [],
+      },
+      update: {},
+    });
+    secondCampaignId = secondCampaign.id;
+
+    await testPrisma.campaignTeam.upsert({
+      where: { campaignId_teamId: { campaignId: secondCampaignId, teamId } },
+      create: { campaignId: secondCampaignId, teamId },
+      update: {},
+    });
+
     const now = new Date();
     const mkLead = async (opts: {
       companyName: string;
       statusCode: string;
       ownerId: bigint;
+      campaignOverrideId?: bigint;
       lastActivityAt?: Date;
       callbackAt?: Date;
     }) => {
       const p = normalizeAndProtectPhone("+33612345801", "FR");
       const lead = await testPrisma.lead.create({
         data: {
-          campaignId,
+          campaignId: opts.campaignOverrideId ?? campaignId,
           companyName: opts.companyName,
           contactName: `Contact ${opts.companyName}`,
           contactRole: "Directeur",
@@ -285,6 +305,7 @@ describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", (
       companyName: "WB Peer 1803 Co",
       statusCode: "NEW",
       ownerId: agent1803Id,
+      campaignOverrideId: secondCampaignId,
     });
   });
 
@@ -308,6 +329,50 @@ describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", (
       dataScope: "OWN",
       permissions: new Set([PERMISSIONS.WORKBENCH_ACCESS, PERMISSIONS.LEADS_EDIT]),
       teamIds: [teamId],
+      managedTeamIds: [],
+      tokenVersion: 1,
+    };
+  }
+
+  function buildManagerCtx(): VerifiedUserContext {
+    return {
+      id: BigInt(99901),
+      email: "wb-manager@hsb-bpo.test",
+      fullName: "WB Manager",
+      agentCode: null,
+      sipExtension: null,
+      locale: "fr",
+      roleCode: "MANAGER",
+      roleSlug: "manager",
+      dataScope: "TEAM",
+      permissions: new Set([
+        PERMISSIONS.WORKBENCH_ACCESS,
+        PERMISSIONS.LEADS_VIEW_TEAM,
+        PERMISSIONS.LEADS_ASSIGN,
+      ]),
+      teamIds: [teamId],
+      managedTeamIds: [teamId],
+      tokenVersion: 1,
+    };
+  }
+
+  function buildAdminCtx(): VerifiedUserContext {
+    return {
+      id: BigInt(99902),
+      email: "wb-admin@hsb-bpo.test",
+      fullName: "WB Admin",
+      agentCode: null,
+      sipExtension: null,
+      locale: "fr",
+      roleCode: "ADMIN",
+      roleSlug: "admin",
+      dataScope: "ALL",
+      permissions: new Set([
+        PERMISSIONS.WORKBENCH_ACCESS,
+        PERMISSIONS.LEADS_VIEW_ALL,
+        PERMISSIONS.LEADS_ASSIGN,
+      ]),
+      teamIds: [],
       managedTeamIds: [],
       tokenVersion: 1,
     };
@@ -456,5 +521,58 @@ describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", (
     expect(finalPayload.dailyStats.reachedContactsToday).toBe(2);
     expect(finalPayload.dailyStats.appointmentsToday).toBe(1);
     expect(finalPayload.dailyStats.overdueCallbacksCount).toBe(0);
+  });
+
+  it("scopes campaigns per role accurately (OWN vs TEAM vs ALL) and counts only queue-due callbacks in My daily queue", async () => {
+    const a1802Ctx = buildAgentCtx(agent1802Id, "wb-1802@hsb-bpo.test");
+    const a1803Ctx = buildAgentCtx(agent1803Id, "wb-1803@hsb-bpo.test");
+    const mgrCtx = buildManagerCtx();
+    const adminCtx = buildAdminCtx();
+
+    // Schedule overdueLeadId callback for +72h (future upcoming day, outside today's queue)
+    const future3d = new Date(Date.now() + 72 * 3600_000).toISOString();
+    const resched = await qualifyLeadService(a1802Ctx, overdueLeadId, {
+      dispositionCode: "CALLBACK",
+      scheduledAt: future3d,
+      notes: "Future callback in 3 days",
+      version: 2,
+      mode: "NEXT",
+    });
+    expect(resched.ok).toBe(true);
+
+    const [wb1802, wb1803, wbMgr, wbAdmin, refs1802, refs1803, refsMgr] =
+      await Promise.all([
+        loadAgentWorkbenchPayload(a1802Ctx, {}),
+        loadAgentWorkbenchPayload(a1803Ctx, {}),
+        loadAgentWorkbenchPayload(mgrCtx, {}),
+        loadAgentWorkbenchPayload(adminCtx, {}),
+        getLeadFilterRefsService(a1802Ctx),
+        getLeadFilterRefsService(a1803Ctx),
+        getLeadFilterRefsService(mgrCtx),
+      ]);
+
+    // Agent 1802 sees ONLY WB_CEE_TEST (not WB_DECENNALE_TEST despite sharing WB_TEAM)
+    expect(wb1802.campaigns.map((c) => c.code)).toEqual(["WB_CEE_TEST"]);
+    expect(refs1802.campaigns.map((c) => c.code)).toEqual(["WB_CEE_TEST"]);
+
+    // Future callback in +3 days must NOT inflate My daily queue "Callbacks" counter
+    expect(wb1802.pendingCallbacksCount).toBe(0);
+
+    // Agent 1803 sees ONLY WB_DECENNALE_TEST
+    expect(wb1803.campaigns.map((c) => c.code)).toEqual(["WB_DECENNALE_TEST"]);
+    expect(refs1803.campaigns.map((c) => c.code)).toEqual(["WB_DECENNALE_TEST"]);
+
+    // Manager sees BOTH team campaigns
+    expect(wbMgr.campaigns.map((c) => c.code)).toEqual(
+      expect.arrayContaining(["WB_CEE_TEST", "WB_DECENNALE_TEST"])
+    );
+    expect(refsMgr.campaigns.map((c) => c.code)).toEqual(
+      expect.arrayContaining(["WB_CEE_TEST", "WB_DECENNALE_TEST"])
+    );
+
+    // Admin sees both active campaigns globally
+    expect(wbAdmin.campaigns.map((c) => c.code)).toEqual(
+      expect.arrayContaining(["WB_CEE_TEST", "WB_DECENNALE_TEST"])
+    );
   });
 });

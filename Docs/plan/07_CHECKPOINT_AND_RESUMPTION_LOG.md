@@ -15,7 +15,8 @@
 | **Phase 2** | Single `/login` entry point, role-prefixed `/admin/*`, `/manager/*`, `/agent/*` routing, Auth.js v5 + Argon2id lockout, single-chokepoint `buildLeadScopeWhere` isolation | Completed | `1894c90` |
 | **Phase 3** | **Screen 1 — Agent Workbench (`/[role]/workbench`)**: 4-tier priority queue, 4h `NO_ANSWER` cooldown, 6 outcomes, atomic `Save & Stay` / loop-free `Save & Next`, `sessionStorage` draft recovery, daily KPIs, safe `none` telephony card | Completed | `36df0fd` |
 | **Phase 4** | **Screen 2 — Leads Queue (`/[role]/leads`, `/[role]/leads/[publicId]`), Callbacks (`/[role]/callbacks`), Appointments (`/[role]/appointments`), History (`/[role]/history`)** + InnoDB/FK database migration + formula-safe masked CSV export | Completed | `1a029f8` |
-| **Phase 5** | **Screen 5 — Import & Distribution (`/[role]/imports`, `/[role]/imports/[id]`)**: CSV (`papaparse`) & Excel (`.xlsx` via `exceljs`) upload, column mapping, `MISSING`/`INVALID` uncallable flagging, exact/possible duplicate review with cross-team redaction, Round-Robin / manual / pool assignment, `leads.extra` storage, protected batch archival rollback, 20-lead demo fixture | Completed (ready in current commit) | Current Phase 5 commit |
+| **Phase 5** | **Screen 5 — Import & Distribution (`/[role]/imports`, `/[role]/imports/[id]`)**: CSV (`papaparse`) & Excel (`.xlsx` via `exceljs`) upload, column mapping, `MISSING`/`INVALID` uncallable flagging, exact/possible duplicate review with cross-team redaction, Round-Robin / manual / pool assignment, `leads.extra` storage, protected batch archival rollback, 20-lead demo fixture | Completed | `67e6150` |
+| **UI & Role Alignment** | Exact client PNG `HSB_BPO_01..05` horizontal role navbar + visual tokens, role-strict campaign/queue scoping (Workbench queue-eligible campaigns only, Agent OWN leads campaign scoping, Manager TEAM vs Admin ALL scoping, daily-queue due/overdue callback count alignment, EN/FR i18n cleanup) | Completed | Current commit |
 | **Phase 6** | **Screen 3 — Commercial Pipeline / Kanban (`/[role]/pipeline`)** | **Skipped for now** (per user instruction on 2026-12-03) | Placeholder route preserved; can be implemented anytime without rework since `leads.stageId` & `pipeline_stages` are already populated by Workbench/Leads |
 | **Phase 7** | **Screen 4 — Manager Dashboard (`/[role]/dashboard`) & Admin Console (`/admin/users`, `/admin/campaigns`, `/admin/settings`, `/admin/audit-logs`)** | **Next to implement after client approval** | Plan in `05_STEP_BY_STEP_IMPLEMENTATION_PLAN.md` §Phase 7 |
 | **Phase 8** | Astra Telephony Broker Integration *(awaiting client sign-off on `04_ASTRA_TELEPHONY_FEASIBILITY_AND_BROKER.md`)* | Pending client approval | `telephony.provider` remains `"none"` |
@@ -66,9 +67,9 @@
 
 - `npm run lint` — Passed (`0` errors)
 - `npm run typecheck` — Passed (`0` errors)
-- `npm run test` — Passed (`8/8` files, `28/28` tests on `hsb_bpo_core_app_test`)
+- `npm run test` — Passed (`8/8` files, `29/29` tests on `hsb_bpo_core_app_test`)
 - `npm run build` — Passed (Next.js `16.1.6` Turbopack production build)
-- HTTP E2E checks (`verify-phase2-http.mjs`, `verify-phase4-http.mjs`, `verify-phase5-http.mjs`) — Passed against live server on `http://localhost:3005`.
+- Live HTTP multi-role verification (`agent1802`, `agent1803`, `manager`, `admin`) against `http://localhost:3005` — Passed (`200` scoped views, `403`/`404` agent guards on restricted export/import routes, single-campaign DOM check passed).
 
 ---
 

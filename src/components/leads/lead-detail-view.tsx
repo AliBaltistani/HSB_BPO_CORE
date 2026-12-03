@@ -58,6 +58,8 @@ export function LeadDetailView({
   const tWb = useTranslations("workbench");
   const tStatus = useTranslations("statuses");
   const tOut = useTranslations("outcomes");
+  const tRdv = useTranslations("appointments");
+  const tHist = useTranslations("history");
   const tCommon = useTranslations("common");
 
   const roleRoutes = getRoleRoutes(roleSlug);
@@ -428,7 +430,7 @@ export function LeadDetailView({
                           getStatusBadgeClasses(rdv.status)
                         )}
                       >
-                        {rdv.status}
+                        {tRdv(`status${rdv.status}`)}
                       </span>
                     </div>
                     {rdv.locationOrChannel ? (
@@ -462,11 +464,17 @@ export function LeadDetailView({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Badge variant="neutral">
-                        <span>{act.activityType}</span>
+                        <span>{tHist(`type${act.activityType}`)}</span>
                       </Badge>
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {act.dispositionCode ? tOut(act.dispositionCode) : act.summary}
-                      </span>
+                      {act.dispositionCode ? (
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {tOut(act.dispositionCode)}
+                        </span>
+                      ) : act.activityType === "NOTE" ? (
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {act.summary}
+                        </span>
+                      ) : null}
                     </div>
                     <span className="font-mono text-[var(--text-muted)]">
                       {formatDateTimeInTz(act.createdAt, "dd/MM/yyyy HH:mm")}

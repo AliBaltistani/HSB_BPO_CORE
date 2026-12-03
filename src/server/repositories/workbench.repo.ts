@@ -114,26 +114,63 @@ function toWorkbenchActiveLeadDto(row: WorkbenchLeadRow): WorkbenchActiveLeadDto
   };
 }
 
+function buildQueueEligibleLeadClause(
+  endOfDayUtc: Date,
+  cooldownCutoff: Date
+): Prisma.LeadWhereInput {
+  return {
+    OR: [
+      {
+        callbacks: {
+          some: {
+            status: CallbackStatus.PENDING,
+            scheduledAt: { lte: endOfDayUtc },
+          },
+        },
+      },
+      {
+        status: { code: "NEW" },
+        callbacks: { none: { status: CallbackStatus.PENDING } },
+      },
+      {
+        status: { code: "NO_ANSWER" },
+        callbacks: { none: { status: CallbackStatus.PENDING } },
+        OR: [
+          { lastActivityAt: { lte: cooldownCutoff } },
+          {
+            AND: [
+              { lastActivityAt: null },
+              { updatedAt: { lte: cooldownCutoff } },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export async function getWorkbenchReferenceOptions(
-  user: VerifiedUserContext
+  user: VerifiedUserContext,
+  options: { cooldownHours: number; timeZone: string }
 ): Promise<{
   dispositions: WorkbenchDispositionOption[];
   nextActionTypes: WorkbenchNextActionOption[];
   campaigns: WorkbenchCampaignOption[];
 }> {
-  const campaignScopeWhere: Prisma.CampaignWhereInput =
-    user.dataScope === "ALL"
-      ? { isActive: true }
-      : {
-          isActive: true,
-          teams: {
-            some: {
-              teamId: {
-                in: Array.from(new Set([...user.managedTeamIds, ...user.teamIds])),
-              },
-            },
-          },
-        };
+  const now = new Date();
+  const { endOfDayUtc } = getDayBoundsInTimezone(now, options.timeZone);
+  const cooldownCutoff = new Date(now.getTime() - options.cooldownHours * 3600_000);
+  const leadScopeWhere = buildLeadScopeWhere(user);
+  const queueClause = buildQueueEligibleLeadClause(endOfDayUtc, cooldownCutoff);
+
+  const campaignScopeWhere: Prisma.CampaignWhereInput = {
+    isActive: true,
+    leads: {
+      some: {
+        AND: [leadScopeWhere, queueClause],
+      },
+    },
+  };
 
   const [dispositions, nextActionTypes, campaigns] = await Promise.all([
     prisma.disposition.findMany({
@@ -341,40 +378,13 @@ export async function getWorkbenchQueueSnapshot(
     AND: [
       scopeWhere,
       campaignFilter,
-      {
-        OR: [
-          {
-            callbacks: {
-              some: {
-                status: CallbackStatus.PENDING,
-                scheduledAt: { lte: endOfDayUtc },
-              },
-            },
-          },
-          {
-            status: { code: "NEW" },
-            callbacks: { none: { status: CallbackStatus.PENDING } },
-          },
-          {
-            status: { code: "NO_ANSWER" },
-            callbacks: { none: { status: CallbackStatus.PENDING } },
-            OR: [
-              { lastActivityAt: { lte: cooldownCutoff } },
-              {
-                AND: [
-                  { lastActivityAt: null },
-                  { updatedAt: { lte: cooldownCutoff } },
-                ],
-              },
-            ],
-          },
-        ],
-      },
+      buildQueueEligibleLeadClause(endOfDayUtc, cooldownCutoff),
     ],
   };
 
   const pendingCallbacksWhere: Prisma.CallbackWhereInput = {
     status: CallbackStatus.PENDING,
+    scheduledAt: { lte: endOfDayUtc },
     lead: {
       AND: [scopeWhere, campaignFilter],
     },

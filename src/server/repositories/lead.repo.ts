@@ -428,9 +428,17 @@ export async function getLeadsFilterReferences(user: VerifiedUserContext) {
           }
         : { id: user.id };
 
+  const campaignFilterWhere: Prisma.CampaignWhereInput =
+    user.dataScope === "OWN"
+      ? {
+          isActive: true,
+          leads: { some: buildLeadScopeWhere(user) },
+        }
+      : buildCampaignScopeWhere(user);
+
   const [campaigns, agents, statuses, nextActionTypes] = await Promise.all([
     prisma.campaign.findMany({
-      where: buildCampaignScopeWhere(user),
+      where: campaignFilterWhere,
       orderBy: { name: "asc" },
       select: { id: true, code: true, name: true },
     }),

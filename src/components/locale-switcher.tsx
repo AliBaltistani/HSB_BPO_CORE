@@ -26,20 +26,26 @@ export function LocaleSwitcher() {
   };
 
   return (
-    <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] p-0.5" role="group" aria-label={t("localeToggle")}>
+    <div
+      className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] p-0.5"
+      role="group"
+      aria-label={t("localeToggle")}
+    >
       <Button
         size="sm"
-        variant={currentLocale === "fr" ? "default" : "ghost"}
+        variant={currentLocale === "fr" ? "soft" : "ghost"}
         disabled={isPending}
         onClick={() => handleSelect("fr")}
+        className="h-7 rounded-full px-2.5 text-[11px] font-semibold"
       >
         {t("localeFr")}
       </Button>
       <Button
         size="sm"
-        variant={currentLocale === "en" ? "default" : "ghost"}
+        variant={currentLocale === "en" ? "soft" : "ghost"}
         disabled={isPending}
         onClick={() => handleSelect("en")}
+        className="h-7 rounded-full px-2.5 text-[11px] font-semibold"
       >
         {t("localeEn")}
       </Button>

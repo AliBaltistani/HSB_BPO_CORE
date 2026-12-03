@@ -34,23 +34,37 @@ export async function loadAgentWorkbenchPayload(
   } = {}
 ): Promise<WorkbenchPayloadDto> {
   const env = getEnv();
-  const [cooldownHours, leadWindowMinutes, telephonyProvider, refs, dailyStats] =
+  const [cooldownHours, leadWindowMinutes, telephonyProvider, dailyStats] =
     await Promise.all([
       getSettingValue("workbench.retryNoAnswerCooldownHours"),
       getSettingValue("workbench.callbackLeadWindowMinutes"),
       getSettingValue("telephony.provider"),
-      getWorkbenchReferenceOptions(user),
       getWorkbenchDailyStats(user, env.APP_TIMEZONE),
     ]);
 
-  const queueData = await getWorkbenchQueueSnapshot(user, {
-    campaignId: options.campaignId,
-    requestedLeadPublicId: options.requestedLeadPublicId,
-    excludeLeadPublicId: options.excludeLeadPublicId,
-    cooldownHours,
-    leadWindowMinutes,
-    timeZone: env.APP_TIMEZONE,
-  });
+  const [refs, queueData] = await Promise.all([
+    getWorkbenchReferenceOptions(user, {
+      cooldownHours,
+      timeZone: env.APP_TIMEZONE,
+    }),
+    getWorkbenchQueueSnapshot(user, {
+      campaignId: options.campaignId,
+      requestedLeadPublicId: options.requestedLeadPublicId,
+      excludeLeadPublicId: options.excludeLeadPublicId,
+      cooldownHours,
+      leadWindowMinutes,
+      timeZone: env.APP_TIMEZONE,
+    }),
+  ]);
+
+  const campaigns = [...refs.campaigns];
+  if (
+    queueData.activeLead &&
+    !campaigns.some((c) => c.id === queueData.activeLead!.campaign.id)
+  ) {
+    campaigns.push(queueData.activeLead.campaign);
+    campaigns.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   return {
     activeLead: queueData.activeLead,
@@ -61,7 +75,7 @@ export async function loadAgentWorkbenchPayload(
     dailyStats,
     dispositions: refs.dispositions,
     nextActionTypes: refs.nextActionTypes,
-    campaigns: refs.campaigns,
+    campaigns,
     telephonyProvider,
     retryCooldownHours: cooldownHours,
   };

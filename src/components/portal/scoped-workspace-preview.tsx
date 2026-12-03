@@ -34,13 +34,16 @@ export async function ScopedWorkspacePreview({
       ? tShell("roleADMIN")
       : roleCode === "MANAGER"
         ? tShell("roleMANAGER")
-        : tShell("roleAGENT");
+        : tShell("roleAGENT", { code: "" }).trim();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+            {tShell("eyebrowPlatform")}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[26px]">
             {tRoot(titleKey)}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">

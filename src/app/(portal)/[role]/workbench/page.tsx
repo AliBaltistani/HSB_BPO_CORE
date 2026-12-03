@@ -25,6 +25,8 @@ export default async function RoleWorkbenchPage({
       initialData={initialData}
       userId={user.id.toString()}
       agentDisplayCode={user.agentCode ?? user.fullName}
+      userFullName={user.fullName}
+      roleCode={user.roleCode}
       roleSlug={user.roleSlug}
       initialCampaignId={sp.campaignId ?? ""}
     />

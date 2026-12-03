@@ -42,6 +42,8 @@ interface AgentWorkbenchProps {
   initialData: WorkbenchPayloadDto;
   userId: string;
   agentDisplayCode: string;
+  userFullName: string;
+  roleCode: "ADMIN" | "MANAGER" | "AGENT";
   roleSlug: RoleRouteSlug;
   initialCampaignId: string;
 }
@@ -305,13 +307,26 @@ function QualificationForm({
   const isTelephonyEnabled =
     telephonyProvider !== "none" && lead.phoneState === "VALID";
 
+  const getOutcomeSelectedClasses = (disp: WorkbenchPayloadDto["dispositions"][number]) => {
+    if (disp.requiresCallback) {
+      return "border-amber-300 bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] ring-1 ring-amber-300";
+    }
+    if (disp.code === "INTERESTED" || disp.requiresAppointment) {
+      return "border-emerald-300 bg-[var(--status-success-bg)] text-[var(--status-success-text)] ring-1 ring-emerald-300";
+    }
+    if (disp.code === "NOT_INTERESTED" || disp.code === "WRONG_NUMBER") {
+      return "border-red-300 bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] ring-1 ring-red-300";
+    }
+    return "border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]";
+  };
+
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <CardTitle>{tWb("callQualificationTitle")}</CardTitle>
         <span
           className={cn(
-            "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+            "inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium",
             getStatusBadgeClasses(lead.status.code)
           )}
         >
@@ -319,38 +334,38 @@ function QualificationForm({
         </span>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-5">
-        {/* Telephony Integration Card */}
-        <div className="flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                {tWb("telephonyTitle")}
-              </p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {tWb("telephonySubtitleNone")}
-              </p>
-            </div>
-            <Button
-              type="button"
-              disabled={!isTelephonyEnabled}
-              aria-disabled={!isTelephonyEnabled}
-              variant={isTelephonyEnabled ? "default" : "secondary"}
-            >
-              <PhoneCall aria-hidden="true" className="h-4 w-4" />
-              <span>{tWb("callViaAstraButton")}</span>
-            </Button>
+      <CardContent className="flex flex-col gap-4">
+        {/* Telephony Integration Box (matching PNG 01 flat inset bar) */}
+        <div className="flex flex-col gap-3 rounded-xl bg-[var(--surface-subtle)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              {tWb("telephonyTitle")}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              {tWb("telephonySubtitleNone")}
+            </p>
           </div>
-          <p className="text-xs text-[var(--text-muted)]">
-            {tWb("telephonyDisabledNotice")}
-          </p>
+          <Button
+            type="button"
+            disabled={!isTelephonyEnabled}
+            aria-disabled={!isTelephonyEnabled}
+            title={!isTelephonyEnabled ? tWb("telephonyDisabledNotice") : undefined}
+            variant="default"
+            className={cn(
+              "shrink-0 whitespace-nowrap",
+              !isTelephonyEnabled && "disabled:opacity-90 bg-[var(--brand-primary)]/85"
+            )}
+          >
+            <PhoneCall aria-hidden="true" className="h-4 w-4" />
+            <span>{tWb("callViaAstraButton")}</span>
+          </Button>
         </div>
 
         {errorBanner ? (
           <div
             role="alert"
             aria-live="assertive"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--status-danger-text)]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--status-danger-text)]"
           >
             <div className="flex items-start gap-2">
               <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -372,13 +387,13 @@ function QualificationForm({
 
         {/* 6 Required Outcomes */}
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-[var(--text-primary)]">
+          <p className="text-xs font-semibold text-[var(--text-secondary)]">
             {tWb("outcomeLabel")}
           </p>
           <div
             role="group"
             aria-label={tWb("outcomeLabel")}
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
           >
             {dispositions.map((disp) => {
               const selected = dispositionCode === disp.code;
@@ -389,10 +404,10 @@ function QualificationForm({
                   aria-pressed={selected}
                   onClick={() => handleSelectOutcome(disp.code)}
                   className={cn(
-                    "flex min-h-10 items-center justify-center rounded-lg border px-3 py-2 text-center text-xs font-medium transition-colors",
+                    "flex h-10 items-center justify-center whitespace-nowrap rounded-xl border px-2.5 text-center text-xs font-medium transition-colors",
                     selected
-                      ? "border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]"
-                      : "border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+                      ? getOutcomeSelectedClasses(disp)
+                      : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
                   )}
                 >
                   {tOut(disp.code)}
@@ -403,9 +418,11 @@ function QualificationForm({
         </div>
 
         {/* Next Action & Datetime */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wb-next-action">{tWb("nextActionLabel")}</Label>
+            <Label htmlFor="wb-next-action" className="text-xs text-[var(--text-secondary)]">
+              {tWb("nextActionLabel")}
+            </Label>
             <Select
               id="wb-next-action"
               value={nextActionCode}
@@ -420,7 +437,7 @@ function QualificationForm({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wb-scheduled-at">
+            <Label htmlFor="wb-scheduled-at" className="text-xs text-[var(--text-secondary)]">
               {selectedDisposition?.requiresAppointment
                 ? tWb("appointmentAtLabel")
                 : selectedDisposition?.requiresCallback
@@ -444,7 +461,9 @@ function QualificationForm({
         {/* Optional Appointment channel */}
         {requiresAppointment ? (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wb-rdv-channel">{tWb("appointmentChannelLabel")}</Label>
+            <Label htmlFor="wb-rdv-channel" className="text-xs text-[var(--text-secondary)]">
+              {tWb("appointmentChannelLabel")}
+            </Label>
             <Input
               id="wb-rdv-channel"
               type="text"
@@ -458,13 +477,16 @@ function QualificationForm({
 
         {/* Agent Notes */}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="wb-notes">{tWb("notesLabel")}</Label>
+          <Label htmlFor="wb-notes" className="text-xs text-[var(--text-secondary)]">
+            {tWb("notesLabel")}
+          </Label>
           <Textarea
             id="wb-notes"
-            rows={4}
+            rows={3}
             maxLength={4000}
             value={notes}
             placeholder={tWb("notesPlaceholder")}
+            className="min-h-[82px]"
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
@@ -492,6 +514,11 @@ function QualificationForm({
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Button>
         </div>
+
+        {/* Target Telephony Integration Footnote matching PNG 01 bottom box */}
+        <p className="rounded-xl bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+          {tWb("telephonyDisabledNotice")}
+        </p>
       </CardContent>
     </Card>
   );
@@ -501,12 +528,16 @@ export function AgentWorkbench({
   initialData,
   userId,
   agentDisplayCode,
+  userFullName,
+  roleCode,
   roleSlug,
   initialCampaignId,
 }: AgentWorkbenchProps) {
   const tWb = useTranslations("workbench");
+  const tShell = useTranslations("shell");
   const tStatus = useTranslations("statuses");
   const tOut = useTranslations("outcomes");
+  const tHist = useTranslations("history");
   const tLeads = useTranslations("leads");
   const tNav = useTranslations("nav");
 
@@ -632,35 +663,62 @@ export function AgentWorkbench({
   const latestActivity = activeLead?.activities[0] ?? null;
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-5">
-      {/* Top Workbench Header & Campaign Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-5">
+      {/* Top Workbench Header matching PNG 01 */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+            {tShell("eyebrowPlatform")}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[26px]">
             {tWb("title")}
           </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {tWb("subtitle")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Badge variant="success">
-            <span>{tWb("agentConnected", { code: agentDisplayCode })}</span>
-          </Badge>
+          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--status-success-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--status-success-text)]">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-[var(--status-success-text)]"
+            />
+            <span>
+              {roleCode === "AGENT"
+                ? tWb("agentConnected", { code: agentDisplayCode })
+                : tWb("supervisorConnected", {
+                    role:
+                      roleCode === "ADMIN"
+                        ? tShell("roleADMIN")
+                        : tShell("roleMANAGER"),
+                    name: userFullName,
+                  })}
+            </span>
+          </span>
 
-          <div className="flex items-center gap-2">
-            <Label htmlFor="wb-campaign-filter" className="text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3.5 py-1">
+            <Label
+              htmlFor="wb-campaign-filter"
+              className="whitespace-nowrap text-xs font-medium text-[var(--text-secondary)]"
+            >
               {tWb("campaignFilterLabel")}
             </Label>
             <Select
               id="wb-campaign-filter"
-              value={selectedCampaignId}
-              disabled={isLoadingQueue}
+              value={
+                selectedCampaignId ||
+                (data.campaigns.length === 1 ? data.campaigns[0]!.id : "")
+              }
+              disabled={isLoadingQueue || data.campaigns.length <= 1}
               onChange={(e) => handleCampaignChange(e.target.value)}
-              className="w-52"
+              className="h-7 w-auto min-w-[9rem] max-w-[14rem] border-0 bg-transparent px-1 py-0 text-xs font-semibold shadow-none disabled:opacity-100"
             >
-              <option value="">{tWb("campaignAll")}</option>
+              {data.campaigns.length === 0 ? (
+                <option value="">{tWb("campaignNone")}</option>
+              ) : data.campaigns.length > 1 ? (
+                <option value="">{tWb("campaignAll")}</option>
+              ) : null}
               {data.campaigns.map((camp) => (
                 <option key={camp.id} value={camp.id}>
                   {camp.name}
@@ -675,7 +733,7 @@ export function AgentWorkbench({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2.5 text-sm text-[var(--status-success-text)]"
+          className="flex items-center gap-2 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2.5 text-sm text-[var(--status-success-text)]"
         >
           <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span>{statusNotice}</span>
@@ -704,20 +762,23 @@ export function AgentWorkbench({
 
               <CardContent className="flex flex-col gap-4">
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--brand-primary)]">
+                    {tWb("companyEyebrow")}
+                  </p>
+                  <div className="mt-1 flex items-start justify-between gap-2">
+                    <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
                       {activeLead.companyName}
                     </h2>
                     <Link
                       href={roleRoutes.leadDetail(activeLead.publicId)}
                       aria-label={tNav("leads")}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--brand-primary)]"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--brand-primary)]"
                     >
                       <ExternalLink aria-hidden="true" className="h-4 w-4" />
                     </Link>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge variant="brand">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <Badge variant="neutral">
                       <Building2 aria-hidden="true" className="h-3 w-3" />
                       <span>{activeLead.campaign.name}</span>
                     </Badge>
@@ -808,7 +869,9 @@ export function AgentWorkbench({
                     <dt className="text-[var(--text-secondary)]">{tWb("ownerLabel")}</dt>
                     <dd className="text-right font-medium text-[var(--text-primary)]">
                       {activeLead.owner
-                        ? activeLead.owner.fullName
+                        ? activeLead.owner.agentCode
+                          ? `${activeLead.owner.fullName} (${activeLead.owner.agentCode})`
+                          : activeLead.owner.fullName
                         : tLeads("unassigned")}
                     </dd>
                   </div>
@@ -838,7 +901,9 @@ export function AgentWorkbench({
                         <span className="block font-medium">
                           {latestActivity.dispositionCode
                             ? tOut(latestActivity.dispositionCode)
-                            : latestActivity.summary}
+                            : latestActivity.activityType === "NOTE"
+                              ? latestActivity.summary
+                              : tHist(`type${latestActivity.activityType}`)}
                         </span>
                         <span className="font-mono text-[var(--text-muted)]">
                           {formatDateTimeInTz(latestActivity.createdAt)}
@@ -880,8 +945,8 @@ export function AgentWorkbench({
                 <Separator />
 
                 {/* Prospect Activity History */}
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
                     {tWb("historySectionTitle")}
                   </h3>
                   {activeLead.activities.length === 0 ? (
@@ -889,34 +954,43 @@ export function AgentWorkbench({
                       {tWb("noHistoryYet")}
                     </p>
                   ) : (
-                    <ul className="flex max-h-72 flex-col gap-2.5 overflow-y-auto pr-1">
-                      {activeLead.activities.map((act) => (
-                        <li
-                          key={act.id}
-                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[var(--text-primary)]">
-                              {act.dispositionCode
-                                ? tOut(act.dispositionCode)
-                                : act.summary}
-                            </span>
-                            <span className="font-mono text-[var(--text-muted)]">
-                              {formatDateTimeInTz(act.createdAt, "dd/MM HH:mm")}
-                            </span>
-                          </div>
-                          {act.notes ? (
-                            <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)]">
-                              {act.notes}
-                            </p>
-                          ) : null}
-                          {act.actorName ? (
-                            <p className="mt-1 text-[var(--text-muted)]">
-                              {act.actorName}
-                            </p>
-                          ) : null}
-                        </li>
-                      ))}
+                    <ul className="max-h-72 divide-y divide-[var(--border-subtle)] overflow-y-auto pr-1">
+                      {activeLead.activities.map((act) => {
+                        const titleText = act.dispositionCode
+                          ? tOut(act.dispositionCode)
+                          : act.activityType === "NOTE"
+                            ? act.summary
+                            : tHist(`type${act.activityType}`);
+                        const actorBadgeText = act.actorAgentCode
+                          ? tShell("roleAGENT", { code: act.actorAgentCode })
+                          : act.activityType === "IMPORT"
+                            ? tHist("typeIMPORT")
+                            : act.actorName;
+                        const timeText = formatDateTimeInTz(act.createdAt, "dd/MM HH:mm");
+                        const rowHeadline = `${timeText} · ${titleText}`;
+                        return (
+                          <li
+                            key={act.id}
+                            className="flex items-start justify-between gap-3 py-3 text-xs first:pt-1 last:pb-1"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-[var(--text-primary)]">
+                                {rowHeadline}
+                              </p>
+                              {act.notes ? (
+                                <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)]">
+                                  {act.notes}
+                                </p>
+                              ) : null}
+                            </div>
+                            {actorBadgeText ? (
+                              <span className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                                {actorBadgeText}
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
@@ -980,19 +1054,19 @@ export function AgentWorkbench({
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
-                  <p className="text-xs text-[var(--text-secondary)]">
+                <div className="rounded-xl bg-[var(--surface-subtle)] p-4">
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">
                     {tWb("queueToProcessCount")}
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+                  <p className="mt-1 font-sans text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                     {data.queueTotalCount}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
-                  <p className="text-xs text-[var(--text-secondary)]">
+                <div className="rounded-xl bg-[var(--surface-subtle)] p-4">
+                  <p className="text-xs font-medium text-[var(--text-secondary)]">
                     {tWb("queueCallbacksCount")}
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+                  <p className="mt-1 font-sans text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                     {data.pendingCallbacksCount}
                   </p>
                 </div>
@@ -1003,9 +1077,10 @@ export function AgentWorkbench({
                   {tWb("queueEmpty")}
                 </p>
               ) : (
-                <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+                <ul className="max-h-80 divide-y divide-[var(--border-subtle)] overflow-y-auto pr-1">
                   {data.queueItems.map((item, idx) => {
                     const isCurrent = item.publicId === activeLead?.publicId;
+                    const rowTitle = `${idx + 1} · ${item.companyName}`;
                     return (
                       <li key={item.publicId}>
                         <button
@@ -1013,18 +1088,15 @@ export function AgentWorkbench({
                           onClick={() => handleSelectQueueLead(item.publicId)}
                           aria-current={isCurrent ? "true" : undefined}
                           className={cn(
-                            "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors",
+                            "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-3 text-left text-xs transition-colors",
                             isCurrent
-                              ? "border-[var(--brand-primary)] bg-[var(--brand-primary-soft)]"
-                              : "border-[var(--border-subtle)] bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)]"
+                              ? "bg-[var(--brand-primary-soft)]/70"
+                              : "hover:bg-[var(--surface-subtle)]"
                           )}
                         >
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-[var(--text-primary)]">
-                              <span className="mr-1 font-mono text-[var(--text-muted)]">
-                                {idx + 1}
-                              </span>
-                              <span>{item.companyName}</span>
+                              {rowTitle}
                             </p>
                             {item.scheduledAt ? (
                               <p className="mt-0.5 font-mono text-[11px] text-[var(--text-secondary)]">

@@ -6,64 +6,64 @@
 :root {
   color-scheme: light;
 
-  /* Tier 1 & 2 Surfaces */
-  --surface-canvas: #f8f9fb;
+  /* Tier 1 & 2 Surfaces (PNG 01-05 Canvas & Card Calibration) */
+  --surface-canvas: #f6f7f9;
   --surface-card: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --surface-muted: #e2e8f0;
+  --surface-subtle: #f4f5f7;
+  --surface-muted: #eaecef;
 
   /* Typography */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
   --text-on-brand: #ffffff;
 
-  /* Brand Burgundy (#7A1C33) - >= 4.5:1 with white text */
-  --brand-primary: #7a1c33;
-  --brand-primary-hover: #621528;
-  --brand-primary-soft: #fdf2f4;
-  --brand-primary-border: #e5b8c2;
+  /* Brand Burgundy (#7D1D39) - >= 4.5:1 with white text */
+  --brand-primary: #7d1d39;
+  --brand-primary-hover: #66152d;
+  --brand-primary-soft: #f9ebef;
+  --brand-primary-border: #ecc6d1;
 
-  /* Borders & Interactive States (>= 3:1 UI boundary contrast) */
-  --border-subtle: #e2e8f0;
-  --border-default: #cbd5e1;
-  --border-strong: #94a3b8;
-  --focus-ring: #7a1c33;
+  /* Borders & Interactive States */
+  --border-subtle: #e5e7eb;
+  --border-default: #d1d5db;
+  --border-strong: #9ca3af;
+  --focus-ring: #7d1d39;
 
   /* Semantic Status & Outcome Tokens */
-  --status-info-bg: #eff6ff;
+  --status-info-bg: #eef4ff;
   --status-info-text: #1d4ed8;
-  --status-info-border: #bfdbfe;
+  --status-info-border: #c7d9fd;
 
-  --status-warning-bg: #fffbeb;
+  --status-warning-bg: #fef7e6;
   --status-warning-text: #b45309;
-  --status-warning-border: #fde68a;
+  --status-warning-border: #f8dfa3;
 
-  --status-success-bg: #f0fdf4;
+  --status-success-bg: #edf9f1;
   --status-success-text: #15803d;
-  --status-success-border: #bbf7d0;
+  --status-success-border: #bce8ca;
 
-  --status-purple-bg: #faf5ff;
+  --status-purple-bg: #f6f2ff;
   --status-purple-text: #7e22ce;
-  --status-purple-border: #e9d5ff;
+  --status-purple-border: #dfd1fd;
 
-  --status-danger-bg: #fef2f2;
+  --status-danger-bg: #fef0f0;
   --status-danger-text: #b91c1c;
-  --status-danger-border: #fecaca;
+  --status-danger-border: #fac9c9;
 
-  --status-neutral-bg: #f8fafc;
-  --status-neutral-text: #334155;
-  --status-neutral-border: #cbd5e1;
+  --status-neutral-bg: #f3f4f6;
+  --status-neutral-text: #374151;
+  --status-neutral-border: #e5e7eb;
 
   /* Spacing & Radii */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
   --radius-xl: 1rem;
 
-  /* Elevation */
-  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.05);
-  --shadow-popover: 0 10px 25px -5px rgb(15 23 42 / 0.1), 0 4px 10px -6px rgb(15 23 42 / 0.08);
+  /* Subtle Card Elevation matching client PNGs */
+  --shadow-card: 0 1px 2px 0 rgb(17 24 39 / 0.03);
+  --shadow-popover: 0 10px 25px -5px rgb(17 24 39 / 0.08), 0 4px 10px -6px rgb(17 24 39 / 0.05);
 }
 
 @media (prefers-contrast: more) {
