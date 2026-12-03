@@ -1,0 +1,521 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum DataScope {
+  OWN
+  TEAM
+  ALL
+}
+
+enum PhoneState {
+  VALID
+  MISSING
+  INVALID
+}
+
+enum ActivityType {
+  CALL_OUTCOME
+  NOTE
+  STATUS_CHANGE
+  ASSIGNMENT
+  IMPORT
+  CALLBACK
+  APPOINTMENT
+}
+
+enum CallbackStatus {
+  PENDING
+  DONE
+  RESCHEDULED
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ImportBatchStatus {
+  PARSED
+  PREVIEWED
+  COMMITTED
+  REVERTED
+  FAILED
+}
+
+enum ImportRowStatus {
+  VALID
+  DUPLICATE_EXACT
+  POSSIBLE_DUPLICATE
+  INVALID
+  UNCALLABLE
+  IMPORTED
+  SKIPPED
+}
+
+enum DuplicateMatchType {
+  PHONE
+  EMAIL
+  BOTH
+}
+
+enum DuplicateDecision {
+  PENDING
+  SKIP
+  IMPORT_ANYWAY
+}
+
+model Role {
+  id          BigInt           @id @default(autoincrement())
+  code        String           @unique @db.VarChar(50)
+  name        String           @db.VarChar(100)
+  dataScope   DataScope        @default(OWN) @map("data_scope")
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          BigInt           @id @default(autoincrement())
+  code        String           @unique @db.VarChar(80)
+  module      String           @db.VarChar(50)
+  description String           @db.VarChar(255)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       BigInt     @map("role_id")
+  permissionId BigInt     @map("permission_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id               BigInt           @id @default(autoincrement())
+  email            String           @unique @db.VarChar(191)
+  passwordHash     String           @map("password_hash") @db.VarChar(255)
+  fullName         String           @map("full_name") @db.VarChar(120)
+  agentCode        String?          @unique @map("agent_code") @db.VarChar(30)
+  sipExtension     String?          @map("sip_extension") @db.VarChar(100)
+  roleId           BigInt           @map("role_id")
+  locale           String           @default("fr") @db.VarChar(10)
+  isActive         Boolean          @default(true) @map("is_active")
+  lastLoginAt      DateTime?        @map("last_login_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  role             Role             @relation(fields: [roleId], references: [id])
+  teamMemberships  TeamMember[]
+  managedTeams     Team[]           @relation("TeamManager")
+  createdLeads     Lead[]           @relation("LeadCreator")
+  assignments      LeadAssignment[] @relation("AssignedAgent")
+  assignedByMe     LeadAssignment[] @relation("AssignerUser")
+  activities       LeadActivity[]   @relation("ActivityActor")
+  activitiesFromMe LeadActivity[]   @relation("ActivityFromAgent")
+  activitiesToMe   LeadActivity[]   @relation("ActivityToAgent")
+  callbacks        Callback[]       @relation("CallbackAgent")
+  appointments     Appointment[]    @relation("AppointmentAgent")
+  confirmedRdvs    Appointment[]    @relation("AppointmentConfirmer")
+  importBatches    ImportBatch[]    @relation("ImportUploader")
+  resolvedDups     DuplicateReview[] @relation("DuplicateResolver")
+  auditLogs        AuditLog[]       @relation("AuditActor")
+
+  @@index([roleId])
+  @@index([isActive])
+  @@map("users")
+}
+
+model Team {
+  id          BigInt         @id @default(autoincrement())
+  code        String         @unique @db.VarChar(50)
+  name        String         @db.VarChar(120)
+  managerId   BigInt?        @map("manager_id")
+  isActive    Boolean        @default(true) @map("is_active")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  manager     User?          @relation("TeamManager", fields: [managerId], references: [id], onDelete: SetNull)
+  members     TeamMember[]
+  campaigns   CampaignTeam[]
+
+  @@index([managerId])
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId    BigInt   @map("team_id")
+  userId    BigInt   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@map("team_members")
+}
+
+model Campaign {
+  id            BigInt         @id @default(autoincrement())
+  code          String         @unique @db.VarChar(60)
+  name          String         @db.VarChar(150)
+  description   String?        @db.Text
+  fieldSchema   Json?          @map("field_schema")
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  teams         CampaignTeam[]
+  leads         Lead[]
+  appointments  Appointment[]
+  importBatches ImportBatch[]
+
+  @@index([isActive])
+  @@map("campaigns")
+}
+
+model CampaignTeam {
+  campaignId BigInt   @map("campaign_id")
+  teamId     BigInt   @map("team_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([campaignId, teamId])
+  @@index([teamId])
+  @@map("campaign_teams")
+}
+
+model PipelineStage {
+  id         BigInt       @id @default(autoincrement())
+  code       String       @unique @db.VarChar(60)
+  labelKey   String       @map("label_key") @db.VarChar(100)
+  sortOrder  Int          @map("sort_order")
+  colorToken String       @map("color_token") @db.VarChar(30)
+  isTerminal Boolean      @default(false) @map("is_terminal")
+  isActive   Boolean      @default(true) @map("is_active")
+  statuses   LeadStatus[]
+  leads      Lead[]
+  prevMoves  LeadActivity[] @relation("ActivityPrevStage")
+  nextMoves  LeadActivity[] @relation("ActivityNextStage")
+
+  @@index([sortOrder])
+  @@map("pipeline_stages")
+}
+
+model LeadStatus {
+  id            BigInt        @id @default(autoincrement())
+  code          String        @unique @db.VarChar(60)
+  labelKey      String        @map("label_key") @db.VarChar(100)
+  defaultStageId BigInt       @map("default_stage_id")
+  colorToken    String        @map("color_token") @db.VarChar(30)
+  isActive      Boolean       @default(true) @map("is_active")
+  defaultStage  PipelineStage @relation(fields: [defaultStageId], references: [id])
+  leads         Lead[]
+  dispositions  Disposition[]
+  prevChanges   LeadActivity[] @relation("ActivityPrevStatus")
+  nextChanges   LeadActivity[] @relation("ActivityNextStatus")
+
+  @@index([defaultStageId])
+  @@map("lead_statuses")
+}
+
+model Disposition {
+  id                  BigInt          @id @default(autoincrement())
+  code                String          @unique @db.VarChar(60)
+  labelKey            String          @map("label_key") @db.VarChar(100)
+  targetStatusId      BigInt          @map("target_status_id")
+  defaultNextActionId BigInt?         @map("default_next_action_id")
+  requiresCallback    Boolean         @default(false) @map("requires_callback")
+  requiresAppointment Boolean         @default(false) @map("requires_appointment")
+  sortOrder           Int             @map("sort_order")
+  isActive            Boolean         @default(true) @map("is_active")
+  targetStatus        LeadStatus      @relation(fields: [targetStatusId], references: [id])
+  defaultNextAction   NextActionType? @relation(fields: [defaultNextActionId], references: [id], onDelete: SetNull)
+  activities          LeadActivity[]
+
+  @@index([sortOrder])
+  @@map("dispositions")
+}
+
+model NextActionType {
+  id           BigInt        @id @default(autoincrement())
+  code         String        @unique @db.VarChar(60)
+  labelKey     String        @map("label_key") @db.VarChar(100)
+  sortOrder    Int           @map("sort_order")
+  isActive     Boolean       @default(true) @map("is_active")
+  leads        Lead[]
+  dispositions Disposition[]
+
+  @@index([sortOrder])
+  @@map("next_action_types")
+}
+
+model Lead {
+  id                BigInt            @id @default(autoincrement())
+  campaignId        BigInt            @map("campaign_id")
+  companyName       String            @map("company_name") @db.VarChar(200)
+  contactName       String            @map("contact_name") @db.VarChar(150)
+  contactRole       String?           @map("contact_role") @db.VarChar(120)
+  city              String?           @db.VarChar(120)
+  postalCode        String?           @map("postal_code") @db.VarChar(30)
+  country           String            @default("FR") @db.VarChar(10)
+  emailNormalized   String?           @map("email_normalized") @db.VarChar(191)
+  phoneCiphertext   String?           @map("phone_ciphertext") @db.Text
+  phoneMasked       String?           @map("phone_masked") @db.VarChar(64)
+  phoneHash         String?           @map("phone_hash") @db.VarChar(64)
+  phoneState        PhoneState        @default(VALID) @map("phone_state")
+  statusId          BigInt            @map("status_id")
+  stageId           BigInt            @map("stage_id")
+  nextActionTypeId  BigInt?           @map("next_action_type_id")
+  notesSummary      String?           @map("notes_summary") @db.Text
+  extra             Json?
+  lastWorkedAt      DateTime?         @map("last_worked_at")
+  lastActivityAt    DateTime?         @map("last_activity_at")
+  callAttemptsCount Int               @default(0) @map("call_attempts_count")
+  importBatchId     BigInt?           @map("import_batch_id")
+  createdById       BigInt?           @map("created_by_id")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  campaign          Campaign          @relation(fields: [campaignId], references: [id])
+  status            LeadStatus        @relation(fields: [statusId], references: [id])
+  stage             PipelineStage     @relation(fields: [stageId], references: [id])
+  nextActionType    NextActionType?   @relation(fields: [nextActionTypeId], references: [id], onDelete: SetNull)
+  importBatch       ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  createdBy         User?             @relation("LeadCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignments       LeadAssignment[]
+  activities        LeadActivity[]
+  callbacks         Callback[]
+  appointments      Appointment[]
+  matchedImportRows ImportRow[]       @relation("ImportRowMatchedLead")
+  createdImportRows ImportRow[]       @relation("ImportRowCreatedLead")
+  duplicateMatches  DuplicateReview[] @relation("DuplicateExistingLead")
+
+  @@index([campaignId])
+  @@index([statusId])
+  @@index([stageId])
+  @@index([phoneHash])
+  @@index([emailNormalized])
+  @@index([companyName])
+  @@index([lastActivityAt])
+  @@map("leads")
+}
+
+model LeadAssignment {
+  id           BigInt    @id @default(autoincrement())
+  leadId       BigInt    @map("lead_id")
+  agentId      BigInt    @map("agent_id")
+  assignedById BigInt?   @map("assigned_by_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  // Single-owner invariant: populated with leadId while isActive=true; NULL when historical
+  activeLeadId BigInt?   @unique @map("active_lead_id")
+  reason       String?   @db.VarChar(255)
+  assignedAt   DateTime  @default(now()) @map("assigned_at")
+  releasedAt   DateTime? @map("released_at")
+  lead         Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  agent        User      @relation("AssignedAgent", fields: [agentId], references: [id])
+  assignedBy   User?     @relation("AssignerUser", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([agentId, isActive])
+  @@map("lead_assignments")
+}
+
+model LeadActivity {
+  id               BigInt         @id @default(autoincrement())
+  leadId           BigInt         @map("lead_id")
+  actorId          BigInt?        @map("actor_id")
+  activityType     ActivityType   @map("activity_type")
+  dispositionId    BigInt?        @map("disposition_id")
+  previousStatusId BigInt?        @map("previous_status_id")
+  nextStatusId     BigInt?        @map("next_status_id")
+  previousStageId  BigInt?        @map("previous_stage_id")
+  nextStageId      BigInt?        @map("next_stage_id")
+  fromAgentId      BigInt?        @map("from_agent_id")
+  toAgentId        BigInt?        @map("to_agent_id")
+  summary          String         @db.VarChar(500)
+  notes            String?        @db.Text
+  metadata         Json?
+  createdAt        DateTime       @default(now()) @map("created_at")
+  lead             Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor            User?          @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+  disposition      Disposition?   @relation(fields: [dispositionId], references: [id], onDelete: SetNull)
+  previousStatus   LeadStatus?    @relation("ActivityPrevStatus", fields: [previousStatusId], references: [id], onDelete: SetNull)
+  nextStatus       LeadStatus?    @relation("ActivityNextStatus", fields: [nextStatusId], references: [id], onDelete: SetNull)
+  previousStage    PipelineStage? @relation("ActivityPrevStage", fields: [previousStageId], references: [id], onDelete: SetNull)
+  nextStage        PipelineStage? @relation("ActivityNextStage", fields: [nextStageId], references: [id], onDelete: SetNull)
+  fromAgent        User?          @relation("ActivityFromAgent", fields: [fromAgentId], references: [id], onDelete: SetNull)
+  toAgent          User?          @relation("ActivityToAgent", fields: [toAgentId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([activityType, createdAt])
+  @@map("lead_activities")
+}
+
+model Callback {
+  id            BigInt         @id @default(autoincrement())
+  leadId        BigInt         @map("lead_id")
+  assignedToId  BigInt         @map("assigned_to_id")
+  scheduledAt   DateTime       @map("scheduled_at")
+  status        CallbackStatus @default(PENDING)
+  // Single pending callback per lead: populated with leadId while status=PENDING; NULL otherwise
+  pendingLeadId BigInt?        @unique @map("pending_lead_id")
+  notes         String?        @db.Text
+  completedAt   DateTime?      @map("completed_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  lead          Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignedTo    User           @relation("CallbackAgent", fields: [assignedToId], references: [id])
+
+  @@index([leadId])
+  @@index([assignedToId, status, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("callbacks")
+}
+
+model Appointment {
+  id                BigInt            @id @default(autoincrement())
+  leadId            BigInt            @map("lead_id")
+  agentId           BigInt            @map("agent_id")
+  campaignId        BigInt            @map("campaign_id")
+  scheduledAt       DateTime          @map("scheduled_at")
+  locationOrChannel String?           @map("location_or_channel") @db.VarChar(255)
+  notes             String?           @db.Text
+  status            AppointmentStatus @default(SCHEDULED)
+  confirmedById     BigInt?           @map("confirmed_by_id")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  lead              Lead              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  agent             User              @relation("AppointmentAgent", fields: [agentId], references: [id])
+  campaign          Campaign          @relation(fields: [campaignId], references: [id])
+  confirmedBy       User?             @relation("AppointmentConfirmer", fields: [confirmedById], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([agentId, scheduledAt])
+  @@index([campaignId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("appointments")
+}
+
+model ImportBatch {
+  id                   BigInt            @id @default(autoincrement())
+  campaignId           BigInt            @map("campaign_id")
+  uploadedById         BigInt            @map("uploaded_by_id")
+  originalFilename     String            @map("original_filename") @db.VarChar(255)
+  fileHash             String            @map("file_hash") @db.VarChar(64)
+  status               ImportBatchStatus @default(PARSED)
+  distributionStrategy String            @map("distribution_strategy") @db.VarChar(60)
+  totalRows            Int               @default(0) @map("total_rows")
+  validRows            Int               @default(0) @map("valid_rows")
+  duplicateRows        Int               @default(0) @map("duplicate_rows")
+  invalidRows          Int               @default(0) @map("invalid_rows")
+  uncallableRows       Int               @default(0) @map("uncallable_rows")
+  importedRows         Int               @default(0) @map("imported_rows")
+  columnMappingJson    Json?             @map("column_mapping_json")
+  committedAt          DateTime?         @map("committed_at")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+  campaign             Campaign          @relation(fields: [campaignId], references: [id])
+  uploadedBy           User              @relation("ImportUploader", fields: [uploadedById], references: [id])
+  rows                 ImportRow[]
+  leads                Lead[]
+  duplicateReviews     DuplicateReview[]
+
+  @@index([campaignId, createdAt])
+  @@index([uploadedById])
+  @@map("import_batches")
+}
+
+model ImportRow {
+  id               BigInt           @id @default(autoincrement())
+  batchId          BigInt           @map("batch_id")
+  rowNumber        Int              @map("row_number")
+  rawRowJson       Json             @map("raw_row_json")
+  companyName      String?          @map("company_name") @db.VarChar(200)
+  contactName      String?          @map("contact_name") @db.VarChar(150)
+  emailNormalized  String?          @map("email_normalized") @db.VarChar(191)
+  phoneNormalized  String?          @map("phone_normalized") @db.VarChar(40)
+  phoneHash        String?          @map("phone_hash") @db.VarChar(64)
+  phoneMasked      String?          @map("phone_masked") @db.VarChar(64)
+  phoneState       PhoneState       @default(VALID) @map("phone_state")
+  status           ImportRowStatus  @default(VALID)
+  errorReason      String?          @map("error_reason") @db.VarChar(255)
+  matchedLeadId    BigInt?          @map("matched_lead_id")
+  createdLeadId    BigInt?          @map("created_lead_id")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  batch            ImportBatch      @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  matchedLead      Lead?            @relation("ImportRowMatchedLead", fields: [matchedLeadId], references: [id], onDelete: SetNull)
+  createdLead      Lead?            @relation("ImportRowCreatedLead", fields: [createdLeadId], references: [id], onDelete: SetNull)
+  duplicateReview  DuplicateReview?
+
+  @@index([batchId, status])
+  @@index([phoneHash])
+  @@map("import_rows")
+}
+
+model DuplicateReview {
+  id             BigInt             @id @default(autoincrement())
+  batchId        BigInt             @map("batch_id")
+  importRowId    BigInt             @unique @map("import_row_id")
+  existingLeadId BigInt             @map("existing_lead_id")
+  matchType      DuplicateMatchType @map("match_type")
+  decision       DuplicateDecision  @default(PENDING)
+  resolvedById   BigInt?            @map("resolved_by_id")
+  resolvedAt     DateTime?          @map("resolved_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  batch          ImportBatch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  importRow      ImportRow          @relation(fields: [importRowId], references: [id], onDelete: Cascade)
+  existingLead   Lead               @relation("DuplicateExistingLead", fields: [existingLeadId], references: [id], onDelete: Cascade)
+  resolvedBy     User?              @relation("DuplicateResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([batchId, decision])
+  @@map("duplicate_reviews")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    BigInt?  @map("actor_id")
+  action     String   @db.VarChar(120)
+  entityType String   @map("entity_type") @db.VarChar(80)
+  entityId   String   @map("entity_id") @db.VarChar(80)
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at")
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  key         String   @id @db.VarChar(120)
+  valueJson   Json     @map("value_json")
+  category    String   @db.VarChar(50)
+  description String?  @db.VarChar(255)
+  updatedById BigInt?  @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("system_settings")
+}

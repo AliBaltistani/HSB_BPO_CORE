@@ -1,0 +1,85 @@
+/* ==========================================================================
+   HSB BPO Core Design Tokens
+   Matching HSB BPO 5-Screen Visual Mockups + WCAG Contrast Compliance
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Tier 1 & 2 Surfaces */
+  --surface-canvas: #f8f9fb;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --surface-muted: #e2e8f0;
+
+  /* Typography */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-on-brand: #ffffff;
+
+  /* Brand Burgundy (#7A1C33) - >= 4.5:1 with white text */
+  --brand-primary: #7a1c33;
+  --brand-primary-hover: #621528;
+  --brand-primary-soft: #fdf2f4;
+  --brand-primary-border: #e5b8c2;
+
+  /* Borders & Interactive States (>= 3:1 UI boundary contrast) */
+  --border-subtle: #e2e8f0;
+  --border-default: #cbd5e1;
+  --border-strong: #94a3b8;
+  --focus-ring: #7a1c33;
+
+  /* Semantic Status & Outcome Tokens */
+  --status-info-bg: #eff6ff;
+  --status-info-text: #1d4ed8;
+  --status-info-border: #bfdbfe;
+
+  --status-warning-bg: #fffbeb;
+  --status-warning-text: #b45309;
+  --status-warning-border: #fde68a;
+
+  --status-success-bg: #f0fdf4;
+  --status-success-text: #15803d;
+  --status-success-border: #bbf7d0;
+
+  --status-purple-bg: #faf5ff;
+  --status-purple-text: #7e22ce;
+  --status-purple-border: #e9d5ff;
+
+  --status-danger-bg: #fef2f2;
+  --status-danger-text: #b91c1c;
+  --status-danger-border: #fecaca;
+
+  --status-neutral-bg: #f8fafc;
+  --status-neutral-text: #334155;
+  --status-neutral-border: #cbd5e1;
+
+  /* Spacing & Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-popover: 0 10px 25px -5px rgb(15 23 42 / 0.1), 0 4px 10px -6px rgb(15 23 42 / 0.08);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-subtle: #94a3b8;
+    --border-default: #64748b;
+    --text-secondary: #334155;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --surface-canvas: Canvas;
+    --surface-card: Canvas;
+    --text-primary: CanvasText;
+    --brand-primary: Highlight;
+    --border-default: CanvasText;
+  }
+}

@@ -1,0 +1,932 @@
+/* ===================================================================
+   Call Center Pro — Module Styles
+   =================================================================== */
+
+/* ── Extension Badge ───────────────────────────────────────────────── */
+#ccp-extension-badge {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #2c3e50;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    z-index: 9999;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    transition: background 0.2s;
+}
+
+#ccp-extension-badge:hover {
+    background: #34495e;
+}
+
+/* ── Click-to-Call Button ──────────────────────────────────────────── */
+.ccp-call-btn {
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+/* ── Agent View Layout ─────────────────────────────────────────────── */
+
+/* Service Type Switcher — Orange brand */
+.ccp-svc-active,
+.ccp-svc-active:focus {
+    background-color: #FF6B00 !important;
+    border-color: #FF6B00 !important;
+    color: #fff !important;
+}
+
+.ccp-svc-active:hover {
+    background-color: #e65c00 !important;
+    border-color: #e65c00 !important;
+    color: #fff !important;
+}
+
+/* Panel heading badge — Orange */
+.ccp-lead-list-panel .panel-heading .badge,
+.ccp-lead-list-panel .panel-title .badge {
+    background-color: #FF6B00;
+    color: #fff;
+}
+
+.ccp-agent-layout .ccp-lead-list-panel {
+    margin-bottom: 0;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.ccp-agent-layout .ccp-lead-detail-panel {
+    min-height: 75vh;
+    border-radius: 6px;
+}
+
+/* Lead list items */
+.ccp-agent-lead-item {
+    border-left: 3px solid transparent;
+    transition: border-color 0.15s, background 0.15s;
+    cursor: pointer;
+    padding: 10px 15px;
+}
+
+.ccp-agent-lead-item:hover {
+    background: #fff7f0;
+}
+
+.ccp-agent-lead-item.active {
+    background: #fff1e6;
+    border-left-color: #FF6B00;
+}
+
+/* ===================================================================
+   Redesigned Right Panel — Agent Detail View
+   =================================================================== */
+
+/* ── Detail Header Card ──────────────────────────────────────────── */
+.ccp-detail-header {
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.ccp-detail-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    gap: 12px;
+}
+
+.ccp-detail-header-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+}
+
+.ccp-detail-lead-name {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.3;
+}
+
+.ccp-detail-stage-badge {
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+    border-radius: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.ccp-detail-header-actions {
+    flex-shrink: 0;
+}
+
+.ccp-stage-select {
+    width: 180px;
+    font-size: 12px;
+    border-radius: 6px;
+    border-color: #cbd5e1;
+    background: #fff;
+}
+
+.ccp-stage-select:focus {
+    border-color: #FF6B00;
+    box-shadow: 0 0 0 2px rgba(255, 107, 0, 0.15);
+}
+
+/* ── Info Pills Row ──────────────────────────────────────────────── */
+.ccp-detail-info-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ccp-info-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: #475569;
+    white-space: nowrap;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ccp-info-pill i {
+    color: #94a3b8;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+.ccp-info-pill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ccp-info-pill-wide {
+    max-width: 350px;
+}
+
+/* ── Primary Action Bar ──────────────────────────────────────────── */
+.ccp-action-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+}
+
+.ccp-call-btn-primary {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #FF6B00 0%, #e65c00 100%);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.3);
+    letter-spacing: 0.3px;
+}
+
+.ccp-call-btn-primary:hover {
+    background: linear-gradient(135deg, #e65c00 0%, #cc5200 100%);
+    box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);
+    transform: translateY(-1px);
+    color: #fff;
+}
+
+.ccp-call-btn-primary:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(255, 107, 0, 0.3);
+}
+
+.ccp-call-btn-primary:disabled {
+    background: #94a3b8;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.ccp-call-btn-primary i {
+    font-size: 18px;
+}
+
+.ccp-action-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 18px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-width: 90px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.ccp-action-card i {
+    font-size: 20px;
+    color: #FF6B00;
+    margin-bottom: 2px;
+}
+
+.ccp-action-card:hover {
+    background: #fff7f0;
+    border-color: #ffb980;
+    color: #cc5500;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.15);
+}
+
+.ccp-action-card:active {
+    transform: translateY(0);
+}
+
+.ccp-action-qualify i {
+    color: #FF6B00;
+}
+
+.ccp-action-qualify:hover {
+    background: #fff7f0;
+    border-color: #ffb980;
+    color: #cc5500;
+    box-shadow: 0 2px 8px rgba(255, 107, 0, 0.15);
+}
+
+/* ── Quick Results + Note Section ────────────────────────────────── */
+.ccp-quick-section {
+    padding: 16px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+}
+
+.ccp-section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+}
+
+.ccp-section-label i {
+    color: #FF6B00;
+    margin-right: 4px;
+}
+
+.ccp-quick-actions-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.ccp-quick-actions-grid .ccp-result-btn {
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+    border-width: 1px;
+}
+
+.ccp-quick-actions-grid .ccp-result-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+.ccp-quick-actions-grid .ccp-result-btn:active {
+    transform: translateY(0);
+}
+
+.ccp-quick-actions-grid .ccp-result-btn i {
+    margin-right: 4px;
+}
+
+.ccp-note-area {
+    margin-top: 4px;
+}
+
+.ccp-note-input {
+    border-radius: 8px;
+    border-color: #e2e8f0;
+    font-size: 13px;
+    padding: 10px 14px;
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ccp-note-input:focus {
+    border-color: #ffb980;
+    box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.1);
+}
+
+.ccp-note-input::placeholder {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+/* ── Tabbed History Section ──────────────────────────────────────── */
+.ccp-history-section {
+    background: #fff;
+    padding: 0;
+}
+
+.ccp-history-tabs {
+    padding: 0 24px;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 0;
+}
+
+.ccp-history-tabs>li>a {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+    padding: 12px 16px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+    border-radius: 0;
+}
+
+.ccp-history-tabs>li>a:hover {
+    background: transparent;
+    color: #334155;
+    border-bottom-color: #ffb980;
+}
+
+.ccp-history-tabs>li.active>a,
+.ccp-history-tabs>li.active>a:hover,
+.ccp-history-tabs>li.active>a:focus {
+    color: #FF6B00;
+    border: none;
+    border-bottom: 2px solid #FF6B00;
+    background: transparent;
+}
+
+.ccp-tab-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #475569;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+.ccp-history-tabs>li.active .ccp-tab-badge {
+    background: #fff1e6;
+    color: #FF6B00;
+}
+
+.ccp-history-content {
+    padding: 0;
+}
+
+.ccp-history-content .tab-pane {
+    padding: 0;
+}
+
+/* ── Call Log Table (Updated) ────────────────────────────────────── */
+#ccp-call-log-wrapper {
+    border: none;
+    border-radius: 0;
+}
+
+#ccp-call-log-table {
+    margin-bottom: 0;
+}
+
+#ccp-call-log-table thead th {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 14px;
+}
+
+#ccp-call-log-table tbody td {
+    padding: 8px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* RDV History table same styling */
+#ccp-rdv-history-wrapper .table thead th {
+    background: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 14px;
+}
+
+#ccp-rdv-history-wrapper .table tbody td {
+    padding: 8px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* ── Summary bar ───────────────────────────────────────────────────── */
+.ccp-leads-overview {
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ── Kanban sort links ─────────────────────────────────────────────── */
+.kanban-leads-sort {
+    padding: 8px 0;
+    margin-bottom: 8px;
+}
+
+.kanban-leads-sort a {
+    color: #666;
+    text-decoration: none;
+}
+
+.kanban-leads-sort a:hover {
+    color: #FF6B00;
+}
+
+/* ── Load More button in agent view ────────────────────────────────── */
+#ccp-agent-load-more {
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+#ccp-agent-load-more:hover:not(.disabled) {
+    background: #fff1e6;
+}
+
+/* ── Agent search ──────────────────────────────────────────────────── */
+#ccp-agent-search {
+    border-radius: 4px;
+}
+
+.list-group-item.active {
+    z-index: 2;
+    color: #333 !important;
+    background-color: #fff1e6 !important;
+    border-color: #FF6B00 !important;
+}
+
+/* ===================================================================
+   CCP Softphone Widget
+   =================================================================== */
+
+/* ── Container (floating, draggable) ──────────────────────────────── */
+.ccp-softphone-container {
+    position: fixed;
+    top: 60px;
+    right: 30px;
+    width: 320px;
+    z-index: 99999;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ── State Panels ─────────────────────────────────────────────────── */
+.ccp-sp-state {
+    background: linear-gradient(145deg, #1a1e2e 0%, #2d3250 100%);
+    border-radius: 16px;
+    color: #ecf0f1;
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+}
+
+/* ── Header ───────────────────────────────────────────────────────── */
+.ccp-sp-header {
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.ccp-sp-header i {
+    font-size: 28px;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+.ccp-sp-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+}
+
+/* ── Body ─────────────────────────────────────────────────────────── */
+.ccp-sp-body {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.ccp-sp-callee-name {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 2px;
+    color: #fff;
+}
+
+.ccp-sp-callee-number {
+    font-size: 14px;
+    color: #a0aec0;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+}
+
+.ccp-sp-status-text {
+    font-size: 13px;
+    color: #a0aec0;
+    margin-top: 8px;
+}
+
+.ccp-sp-status-text i {
+    margin-right: 4px;
+}
+
+/* ── Timer ─────────────────────────────────────────────────────────── */
+.ccp-sp-timer {
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 3px;
+    color: #fff;
+    margin: 12px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Actions (buttons) ────────────────────────────────────────────── */
+.ccp-sp-actions {
+    text-align: center;
+    padding-top: 8px;
+}
+
+.ccp-sp-btn-hangup {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #FF3B30;
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
+}
+
+.ccp-sp-btn-hangup:hover {
+    background: #e0352b;
+    transform: scale(1.08);
+    box-shadow: 0 6px 16px rgba(255, 59, 48, 0.5);
+    color: #fff;
+}
+
+.ccp-sp-btn-answer {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #2ecc71;
+    border: none;
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(46, 204, 113, 0.4);
+}
+
+.ccp-sp-btn-answer:hover {
+    background: #27ae60;
+    transform: scale(1.08);
+    box-shadow: 0 6px 16px rgba(46, 204, 113, 0.5);
+    color: #fff;
+}
+
+.ccp-sp-btn-close {
+    padding: 8px 24px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.ccp-sp-btn-close:hover {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+/* ── Decline icon (rotated phone) ─────────────────────────────────── */
+.ccp-sp-icon-decline {
+    display: inline-block;
+    transform: rotate(135deg);
+}
+
+/* ── Pulse animation (connecting) ─────────────────────────────────── */
+.ccp-sp-pulse {
+    animation: ccp-pulse 1.5s infinite;
+    color: #3498db;
+}
+
+@keyframes ccp-pulse {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.5;
+        transform: scale(1.15);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* ── Ring animation (ringing) ─────────────────────────────────────── */
+.ccp-sp-ring-anim {
+    animation: ccp-ring 0.6s infinite;
+    color: #f39c12;
+}
+
+@keyframes ccp-ring {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    15% {
+        transform: rotate(15deg);
+    }
+
+    30% {
+        transform: rotate(-15deg);
+    }
+
+    45% {
+        transform: rotate(10deg);
+    }
+
+    60% {
+        transform: rotate(-10deg);
+    }
+
+    75% {
+        transform: rotate(5deg);
+    }
+
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+/* ── Blink animation ──────────────────────────────────────────────── */
+.ccp-sp-blink {
+    animation: ccp-blink 1s infinite;
+}
+
+@keyframes ccp-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* ── Active call icon ─────────────────────────────────────────────── */
+.ccp-sp-active-icon {
+    color: #2ecc71;
+}
+
+/* ── Live dot ─────────────────────────────────────────────────────── */
+.ccp-sp-live-dot {
+    color: #2ecc71;
+    font-size: 10px;
+    animation: ccp-blink 1.5s infinite;
+    margin-right: 4px;
+}
+
+/* ── CDR Info (call ended state) ──────────────────────────────────── */
+.ccp-sp-cdr-info {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 12px 0;
+}
+
+.ccp-sp-cdr-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ccp-sp-cdr-row:last-child {
+    border-bottom: none;
+}
+
+.ccp-sp-cdr-label {
+    font-size: 12px;
+    color: #a0aec0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.ccp-sp-cdr-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+}
+
+/* CDR disposition colors */
+.ccp-sp-disp-answered {
+    color: #2ecc71;
+}
+
+.ccp-sp-disp-no-answer {
+    color: #f39c12;
+}
+
+.ccp-sp-disp-busy {
+    color: #e67e22;
+}
+
+.ccp-sp-disp-failed {
+    color: #e74c3c;
+}
+
+.ccp-sp-disp-congestion {
+    color: #e74c3c;
+}
+
+/* ── Error State ──────────────────────────────────────────────────── */
+.ccp-sp-error {
+    border-left: 4px solid #e74c3c;
+}
+
+.ccp-sp-error .ccp-sp-header i {
+    color: #e74c3c;
+}
+
+.ccp-sp-error-msg {
+    font-size: 14px;
+    color: #ff6b6b;
+    padding: 8px 0;
+    line-height: 1.4;
+}
+
+/* ── Ringing state accent ─────────────────────────────────────────── */
+.ccp-sp-ringing {
+    border-left: 4px solid #f39c12;
+}
+
+/* ── In Call state accent ─────────────────────────────────────────── */
+.ccp-sp-incall {
+    border-left: 4px solid #2ecc71;
+}
+
+/* ── Ended state accent ───────────────────────────────────────────── */
+.ccp-sp-ended {
+    border-left: 4px solid #8e44ad;
+}
+
+/* ── Connecting state accent ──────────────────────────────────────── */
+.ccp-sp-connecting {
+    border-left: 4px solid #3498db;
+}
+
+/* ── Drag Handle ──────────────────────────────────────────────────── */
+.ccp-sp-drag-handle {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.3);
+    cursor: move;
+    padding: 4px 0;
+    margin-top: -8px;
+    font-size: 14px;
+}
+
+.ccp-sp-drag-handle:hover {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* ===================================================================
+   CPP Enhancements: Callbacks, Campaigns, Bulk Actions
+   =================================================================== */
+
+/* ── Callbacks Panel ─────────────────────────────────────────────── */
+.ccp-callback-panel .list-group-item {
+    border-radius: 0;
+    border-left-width: 4px !important;
+    margin-bottom: 0;
+}
+
+.ccp-callback-panel .list-group-item:first-child {
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+}
+
+.ccp-callback-panel .list-group-item:last-child {
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    border-bottom: 1px solid #ddd;
+}
+
+.ccp-callback-item {
+    transition: background-color 0.2s;
+}
+
+.ccp-callback-item:hover {
+    background-color: #f8f9fa !important;
+}
+
+.ccp-callback-item[style*="fff5f5"]:hover {
+    background-color: #fee2e2 !important;
+}
+
+.ccp-callback-call-btn {
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+.ccp-callback-item:hover .ccp-callback-call-btn {
+    opacity: 1;
+}
+
+/* ── Bulk Action Bar ─────────────────────────────────────────────── */
+#ccp-bulk-bar {
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.mass_select_all_wrap {
+    margin: 0;
+}
+
+/* ── Callback Item Selection (Agent View) ────────────────────────── */
+.ccp-callback-select-lead {
+    cursor: pointer;
+    transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.ccp-callback-select-lead:hover {
+    box-shadow: inset 0 0 0 1px rgba(255, 107, 0, 0.3);
+}
+
+.ccp-callback-active,
+.ccp-callback-active:hover {
+    background-color: #fff1e6 !important;
+    box-shadow: inset 0 0 0 2px #FF6B00;
+}
+
+.ccp-callback-active[style*="fff5f5"],
+.ccp-callback-active[style*="fff5f5"]:hover {
+    background-color: #fce4ec !important;
+    box-shadow: inset 0 0 0 2px #dc2626;
+}
+
+/* ── Callback Date Picker Overlay ────────────────────────────────── */
+#ccp-callback-date-overlay .form-control {
+    font-size: 14px;
+    padding: 8px 12px;
+}
+
+#ccp-callback-date-overlay h4 {
+    color: #333;
+    font-size: 16px;
+    font-weight: 600;
+}

@@ -1,0 +1,139 @@
+{
+  "app": {
+    "name": "HSB BPO Core",
+    "subtitle": "Operational BPO Workbench & Lead Management",
+    "foundationReady": "Application foundation operational",
+    "foundationDescription": "Isolated Base 2 core initialized with MySQL/Prisma, AES-256-GCM phone encryption, immutable audit logging, and zero-hardcode configuration registries.",
+    "healthStatus": "System health",
+    "databaseConnected": "Database connected",
+    "databaseError": "Database unavailable",
+    "localeToggle": "Language",
+    "localeFr": "FR",
+    "localeEn": "EN",
+    "timezoneLabel": "Timezone",
+    "telephonyModeLabel": "Telephony mode",
+    "latencyLabel": "DB latency",
+    "latencyUnit": "{ms} ms",
+    "skipToMain": "Skip to main content"
+  },
+  "nav": {
+    "workbench": "Agent Workbench",
+    "leads": "Leads Queue",
+    "callbacks": "Callbacks",
+    "appointments": "Appointments (RDV)",
+    "history": "History",
+    "pipeline": "Commercial Pipeline",
+    "dashboard": "Manager Dashboard",
+    "imports": "Import & Distribution",
+    "adminUsers": "Users & Teams",
+    "adminCampaigns": "Campaigns",
+    "adminSettings": "System Settings",
+    "adminAuditLogs": "Audit Logs"
+  },
+  "auth": {
+    "signInTitle": "Sign in to HSB BPO Core",
+    "emailLabel": "Email address",
+    "passwordLabel": "Password",
+    "signInButton": "Sign in",
+    "signOutButton": "Sign out",
+    "invalidCredentials": "Invalid credentials or account disabled."
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "search": "Search",
+    "filter": "Filter",
+    "reset": "Reset",
+    "noData": "No data available",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {total}",
+    "unknownError": "An unexpected error occurred."
+  },
+  "outcomes": {
+    "NO_ANSWER": "No Answer",
+    "CALLBACK": "Callback / To Call",
+    "INTERESTED": "Interested",
+    "APPOINTMENT": "Appointment / RDV Confirmed",
+    "NOT_INTERESTED": "Not Interested / Refused",
+    "WRONG_NUMBER": "Wrong Number"
+  },
+  "statuses": {
+    "NEW": "New",
+    "IN_PROGRESS": "In Progress",
+    "NO_ANSWER": "No Answer",
+    "CALLBACK": "Callback",
+    "INTERESTED": "Interested",
+    "APPOINTMENT_CONFIRMED": "RDV Confirmed",
+    "LOST_INVALID": "Lost / Invalid"
+  },
+  "stages": {
+    "NEW": "New",
+    "IN_PROGRESS": "In Progress",
+    "INTERESTED": "Interested",
+    "APPOINTMENT_CONFIRMED": "Appointment Confirmed",
+    "LOST_INVALID": "Lost / Invalid"
+  },
+  "workbench": {
+    "title": "Agent Workbench",
+    "queueTitle": "My work queue",
+    "overdueBadge": "Overdue callback",
+    "dueTodayBadge": "Callback due today",
+    "unworkedBadge": "New lead",
+    "retryBadge": "Retry candidate",
+    "saveStay": "Save & Stay",
+    "saveNext": "Save & Next",
+    "callbackAtLabel": "Callback date and time",
+    "appointmentAtLabel": "Appointment date and time",
+    "notesLabel": "Call notes",
+    "telephonyDisabledNotice": "Astra telephony bridge remains disabled until explicit client approval (Phase 8)."
+  },
+  "leads": {
+    "title": "Leads Queue",
+    "searchPlaceholder": "Search company, contact, city...",
+    "assignSelected": "Assign selected",
+    "ownerColumn": "Current owner",
+    "nextCallbackColumn": "Next callback",
+    "latestActivityColumn": "Latest activity",
+    "unassigned": "Unassigned"
+  },
+  "callbacks": {
+    "title": "Callbacks Management",
+    "reschedule": "Reschedule",
+    "markDone": "Mark completed",
+    "cancelCallback": "Cancel callback"
+  },
+  "appointments": {
+    "title": "Appointments (RDV)",
+    "confirm": "Confirm",
+    "complete": "Complete",
+    "noShow": "No show",
+    "cancelAppointment": "Cancel"
+  },
+  "pipeline": {
+    "title": "Commercial Pipeline / Kanban",
+    "moveToStage": "Move to stage"
+  },
+  "dashboard": {
+    "title": "Manager Dashboard",
+    "kpi": {
+      "totalAssigned": "Total assigned leads",
+      "uniqueWorked": "Unique leads worked",
+      "interested": "Interested leads",
+      "appointments": "Confirmed appointments",
+      "pendingCallbacks": "Pending callbacks",
+      "dueTodayCallbacks": "Due today callbacks",
+      "overdueCallbacks": "Overdue callbacks",
+      "qualificationRate": "Qualification rate"
+    }
+  },
+  "imports": {
+    "title": "Import & Distribution",
+    "uploadLabel": "CSV or Excel (.xlsx) file",
+    "previewButton": "Parse & Preview",
+    "commitButton": "Commit import"
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "app": {
+    "name": "HSB BPO Core",
+    "subtitle": "Poste Opérationnel BPO & Gestion des Leads",
+    "foundationReady": "Base applicative opérationnelle",
+    "foundationDescription": "Base 2 isolée initialisée avec PostgreSQL/MySQL Prisma, chiffrement téléphonique AES-256-GCM, audit immuable et registres dynamiques sans valeurs codées en dur.",
+    "healthStatus": "État du système",
+    "databaseConnected": "Base de données connectée",
+    "databaseError": "Base de données indisponible",
+    "localeToggle": "Langue",
+    "localeFr": "FR",
+    "localeEn": "EN",
+    "timezoneLabel": "Fuseau horaire",
+    "telephonyModeLabel": "Passerelle téléphonie",
+    "latencyLabel": "Latence DB",
+    "latencyUnit": "{ms} ms",
+    "skipToMain": "Aller au contenu principal"
+  },
+  "nav": {
+    "workbench": "Poste Agent",
+    "leads": "File des Leads",
+    "callbacks": "Rappels",
+    "appointments": "Rendez-vous (RDV)",
+    "history": "Historique",
+    "pipeline": "Pipeline Commercial",
+    "dashboard": "Tableau de Bord Manager",
+    "imports": "Import & Distribution",
+    "adminUsers": "Utilisateurs & Équipes",
+    "adminCampaigns": "Campagnes",
+    "adminSettings": "Paramètres Système",
+    "adminAuditLogs": "Journaux d'Audit"
+  },
+  "auth": {
+    "signInTitle": "Connexion HSB BPO Core",
+    "emailLabel": "Adresse e-mail",
+    "passwordLabel": "Mot de passe",
+    "signInButton": "Se connecter",
+    "signOutButton": "Déconnexion",
+    "invalidCredentials": "Identifiants invalides ou compte désactivé."
+  },
+  "common": {
+    "loading": "Chargement...",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "close": "Fermer",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "reset": "Réinitialiser",
+    "noData": "Aucune donnée disponible",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pageOf": "Page {page} sur {total}",
+    "unknownError": "Une erreur inattendue est survenue."
+  },
+  "outcomes": {
+    "NO_ANSWER": "Pas de réponse",
+    "CALLBACK": "À rappeler",
+    "INTERESTED": "Intéressé",
+    "APPOINTMENT": "Rendez-vous confirmé (RDV)",
+    "NOT_INTERESTED": "Pas intéressé / Refus",
+    "WRONG_NUMBER": "Mauvais numéro"
+  },
+  "statuses": {
+    "NEW": "Nouveau",
+    "IN_PROGRESS": "En cours",
+    "NO_ANSWER": "Pas de réponse",
+    "CALLBACK": "À rappeler",
+    "INTERESTED": "Intéressé",
+    "APPOINTMENT_CONFIRMED": "RDV Confirmé",
+    "LOST_INVALID": "Perdu / Invalide"
+  },
+  "stages": {
+    "NEW": "Nouveau",
+    "IN_PROGRESS": "En cours",
+    "INTERESTED": "Intéressé",
+    "APPOINTMENT_CONFIRMED": "RDV Confirmé",
+    "LOST_INVALID": "Perdu / Invalide"
+  },
+  "workbench": {
+    "title": "Poste Agent",
+    "queueTitle": "Ma file de travail",
+    "overdueBadge": "Rappel en retard",
+    "dueTodayBadge": "Rappel aujourd'hui",
+    "unworkedBadge": "Nouveau lead",
+    "retryBadge": "À retenter",
+    "saveStay": "Enregistrer",
+    "saveNext": "Enregistrer & Suivant",
+    "callbackAtLabel": "Date et heure du rappel",
+    "appointmentAtLabel": "Date et heure du RDV",
+    "notesLabel": "Notes d'appel",
+    "telephonyDisabledNotice": "La passerelle téléphonique Astra reste désactivée jusqu'à validation explicite du client (Phase 8)."
+  },
+  "leads": {
+    "title": "File des Leads",
+    "searchPlaceholder": "Rechercher société, contact, ville...",
+    "assignSelected": "Attribuer la sélection",
+    "ownerColumn": "Propriétaire actuel",
+    "nextCallbackColumn": "Prochain rappel",
+    "latestActivityColumn": "Dernière activité",
+    "unassigned": "Non attribué"
+  },
+  "callbacks": {
+    "title": "Gestion des Rappels",
+    "reschedule": "Replanifier",
+    "markDone": "Marquer traité",
+    "cancelCallback": "Annuler le rappel"
+  },
+  "appointments": {
+    "title": "Rendez-vous (RDV)",
+    "confirm": "Confirmer",
+    "complete": "Terminer",
+    "noShow": "Absent",
+    "cancelAppointment": "Annuler"
+  },
+  "pipeline": {
+    "title": "Pipeline Commercial / Kanban",
+    "moveToStage": "Déplacer vers l'étape"
+  },
+  "dashboard": {
+    "title": "Tableau de Bord Manager",
+    "kpi": {
+      "totalAssigned": "Leads attribués",
+      "uniqueWorked": "Leads uniques traités",
+      "interested": "Intéressés",
+      "appointments": "RDV confirmés",
+      "pendingCallbacks": "Rappels en attente",
+      "dueTodayCallbacks": "Rappels du jour",
+      "overdueCallbacks": "Rappels en retard",
+      "qualificationRate": "Taux de qualification"
+    }
+  },
+  "imports": {
+    "title": "Import & Distribution",
+    "uploadLabel": "Fichier CSV ou Excel (.xlsx)",
+    "previewButton": "Analyser & Prévisualiser",
+    "commitButton": "Confirmer l'import"
+  }
+}
