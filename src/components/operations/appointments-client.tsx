@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Check, CheckCircle2, UserX, XCircle } from "lucide-react";
 import { ROUTES, getRoleRoutes, type RoleRouteSlug } from "@/config/routes";
 import { formatDateTimeInTz } from "@/lib/date-tz";
+import { formatPhoneDisplayLabel } from "@/lib/lead-display";
 import { getStatusBadgeClasses } from "@/lib/status-badge";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -300,7 +301,10 @@ export function AppointmentsClient({
                           {rdv.lead.contactName}
                         </span>
                         <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                          {rdv.lead.phoneMasked ?? tWb("phoneMissingBadge")}
+                          {formatPhoneDisplayLabel(rdv.lead.phoneState, rdv.lead.phoneMasked, {
+                            missing: tWb("phoneMissingBadge"),
+                            invalid: tWb("phoneInvalidBadge"),
+                          })}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">

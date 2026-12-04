@@ -11,6 +11,11 @@ import {
 import { sanitizeAuditPayload } from "@/server/audit/redact";
 import { SETTING_REGISTRY, getDefaultSettingsMap } from "@/config/settingsRegistry";
 import { getDayBoundsInTimezone, parseLocalDateTimeInput } from "@/lib/date-tz";
+import {
+  formatPhoneDisplayLabel,
+  resolveActiveDispositionCode,
+  resolveActivityTitle,
+} from "@/lib/lead-display";
 import { resetEnvCacheForTest } from "@/config/env";
 
 describe("Phone cryptography, masking, audit redaction, and registries", () => {
@@ -98,5 +103,77 @@ describe("Phone cryptography, masking, audit redaction, and registries", () => {
 
     const bounds = getDayBoundsInTimezone(new Date("2026-01-15T12:00:00Z"), "Europe/Paris");
     expect(bounds.endOfDayUtc.getTime()).toBeGreaterThan(bounds.startOfDayUtc.getTime());
+  });
+
+  it("strips copied directional Unicode marks on phones, separates MISSING vs INVALID labels, and resolves localized activity titles", () => {
+    const pasted = normalizeAndProtectPhone("\u202A+92\u00A0300\u200B1234567\u202C", "FR", 4, 2);
+    expect(pasted.phoneState).toBe("VALID");
+    expect(pasted.e164).toBe("+923001234567");
+    expect(pasted.phoneMasked).toBe("+923*******67");
+
+    expect(
+      formatPhoneDisplayLabel("VALID", "+336******01", {
+        missing: "Missing number",
+        invalid: "Invalid number",
+      })
+    ).toBe("+336******01");
+    expect(
+      formatPhoneDisplayLabel("INVALID", null, {
+        missing: "Missing number",
+        invalid: "Invalid number",
+      })
+    ).toBe("Invalid number");
+    expect(
+      formatPhoneDisplayLabel("MISSING", null, {
+        missing: "Missing number",
+        invalid: "Invalid number",
+      })
+    ).toBe("Missing number");
+
+    const tOut = (code: string) => `OUT:${code}`;
+    const tHist = (key: string) => `HIST:${key}`;
+    expect(
+      resolveActivityTitle(
+        { activityType: "NOTE", summary: "Fiche lead créée manuellement" },
+        { tOut, tHist }
+      )
+    ).toBe("HIST:summaryCreatedManual");
+    expect(
+      resolveActivityTitle(
+        { activityType: "NOTE", summary: "Lead created manually" },
+        { tOut, tHist }
+      )
+    ).toBe("HIST:summaryCreatedManual");
+    expect(
+      resolveActivityTitle(
+        { activityType: "CALL_OUTCOME", summary: "x", dispositionCode: "INTERESTED" },
+        { tOut, tHist }
+      )
+    ).toBe("OUT:INTERESTED");
+
+    const dispList = [
+      { code: "NO_ANSWER", targetStatusCode: "NO_ANSWER" },
+      { code: "CALLBACK", targetStatusCode: "CALLBACK" },
+      { code: "INTERESTED", targetStatusCode: "INTERESTED" },
+      { code: "APPOINTMENT", targetStatusCode: "APPOINTMENT_CONFIRMED" },
+      { code: "NOT_INTERESTED", targetStatusCode: "LOST_INVALID" },
+      { code: "WRONG_NUMBER", targetStatusCode: "LOST_INVALID" },
+    ];
+    expect(resolveActiveDispositionCode("NEW", [], dispList)).toBe("");
+    expect(resolveActiveDispositionCode("CALLBACK", [], dispList)).toBe("CALLBACK");
+    expect(
+      resolveActiveDispositionCode(
+        "LOST_INVALID",
+        [{ activityType: "CALL_OUTCOME", dispositionCode: "WRONG_NUMBER" }],
+        dispList
+      )
+    ).toBe("WRONG_NUMBER");
+    expect(
+      resolveActiveDispositionCode(
+        "LOST_INVALID",
+        [{ activityType: "CALL_OUTCOME", dispositionCode: "NOT_INTERESTED" }],
+        dispList
+      )
+    ).toBe("NOT_INTERESTED");
   });
 });

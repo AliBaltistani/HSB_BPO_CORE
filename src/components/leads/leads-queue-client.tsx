@@ -20,6 +20,7 @@ import type {
 } from "@/server/mappers/lead.mapper";
 import type { DuplicateWarningMatch } from "@/server/repositories/lead.repo";
 import { formatDateTimeInTz } from "@/lib/date-tz";
+import { formatPhoneDisplayLabel, resolveActivityTitle } from "@/lib/lead-display";
 import { getStatusBadgeClasses } from "@/lib/status-badge";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -332,7 +333,11 @@ export function LeadsQueueClient({
       }
 
       if (!res.ok) {
-        setCreateError(json?.error ?? tCommon("unknownError"));
+        setCreateError(
+          json?.code === "INVALID_PHONE"
+            ? tLeads("invalidPhoneError")
+            : (json?.error ?? tCommon("unknownError"))
+        );
         return;
       }
 
@@ -743,10 +748,19 @@ export function LeadsQueueClient({
                         <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
                           {lead.campaign.name}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-[var(--text-primary)]">
-                          {lead.phoneState === "VALID" && lead.phoneMasked
-                            ? lead.phoneMasked
-                            : tWb("phoneMissingBadge")}
+                        <td className="px-4 py-3 font-mono text-xs">
+                          <span
+                            className={cn(
+                              lead.phoneState === "VALID" && lead.phoneMasked
+                                ? "text-[var(--text-primary)]"
+                                : "font-sans text-[var(--status-danger-text)]"
+                            )}
+                          >
+                            {formatPhoneDisplayLabel(lead.phoneState, lead.phoneMasked, {
+                              missing: tWb("phoneMissingBadge"),
+                              invalid: tWb("phoneInvalidBadge"),
+                            })}
+                          </span>
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -783,11 +797,7 @@ export function LeadsQueueClient({
                           {lead.latestActivity ? (
                             <div>
                               <p className="font-medium text-[var(--text-primary)]">
-                                {lead.latestActivity.dispositionCode
-                                  ? tOut(lead.latestActivity.dispositionCode)
-                                  : lead.latestActivity.activityType === "NOTE"
-                                    ? lead.latestActivity.summary
-                                    : tHist(`type${lead.latestActivity.activityType}`)}
+                                {resolveActivityTitle(lead.latestActivity, { tOut, tHist })}
                               </p>
                               <p className="font-mono text-[11px] text-[var(--text-muted)]">
                                 {formatDateTimeInTz(
@@ -1013,7 +1023,11 @@ export function LeadsQueueClient({
                 type="tel"
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
+                placeholder={tLeads("phonePlaceholder")}
               />
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {tLeads("phoneFormatHint")}
+              </p>
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="add-email">{tLeads("emailField")}</Label>

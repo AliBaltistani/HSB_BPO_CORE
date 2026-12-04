@@ -516,6 +516,7 @@ export class WorkbenchDomainError extends Error {
     public readonly code:
       | "NOT_FOUND"
       | "VERSION_CONFLICT"
+      | "PHONE_NOT_CALLABLE"
       | "INVALID_DISPOSITION"
       | "INVALID_NEXT_ACTION"
       | "SCHEDULE_REQUIRED"
@@ -555,6 +556,7 @@ export async function executeQualifyLeadTransaction(
         publicId: true,
         campaignId: true,
         companyName: true,
+        phoneState: true,
         statusId: true,
         stageId: true,
         nextActionTypeId: true,
@@ -577,6 +579,15 @@ export async function executeQualifyLeadTransaction(
       throw new WorkbenchDomainError(
         "VERSION_CONFLICT",
         "Lead was modified concurrently by another user."
+      );
+    }
+
+    if (existingLead.phoneState !== "VALID") {
+      throw new WorkbenchDomainError(
+        "PHONE_NOT_CALLABLE",
+        existingLead.phoneState === "MISSING"
+          ? "Cannot save qualification: lead has a missing phone number."
+          : "Cannot save qualification: lead has an invalid phone number."
       );
     }
 

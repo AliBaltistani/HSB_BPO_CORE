@@ -579,6 +579,61 @@ describe("Phase 4: Leads Queue, Single-Owner Transfer, Callbacks, Appointments, 
       expect(edited.lead.phoneMasked).toBe("+336******88");
     }
 
+    // 2b. Invalid replacement phone on UPDATE is rejected (400 INVALID_PHONE) and preserves existing valid number
+    const badUpdate = await updateLeadService(mgr, pubId, {
+      version: edited.ok ? edited.lead.version : created.lead.version + 1,
+      companyName: "Should Not Wipe Phone",
+      contactName: "Marc Dispo Updated",
+      phoneAction: "UPDATE",
+      phone: "03001234567",
+    });
+    expect(badUpdate.ok).toBe(false);
+    if (!badUpdate.ok) {
+      expect(badUpdate.status).toBe(400);
+      expect(badUpdate.code).toBe("INVALID_PHONE");
+    }
+
+    // 2c. Empty replacement phone on UPDATE is rejected (400 INVALID_PHONE)
+    const emptyUpdate = await updateLeadService(mgr, pubId, {
+      version: edited.ok ? edited.lead.version : created.lead.version + 1,
+      companyName: "Should Not Wipe Phone",
+      contactName: "Marc Dispo Updated",
+      phoneAction: "UPDATE",
+      phone: "   ",
+    });
+    expect(emptyUpdate.ok).toBe(false);
+    if (!emptyUpdate.ok) {
+      expect(emptyUpdate.status).toBe(400);
+      expect(emptyUpdate.code).toBe("INVALID_PHONE");
+    }
+
+    // 2d. Valid international/French replacement phone on UPDATE persists VALID + new mask
+    const goodUpdate = await updateLeadService(mgr, pubId, {
+      version: edited.ok ? edited.lead.version : created.lead.version + 1,
+      companyName: "Disposable P4 Lead Updated",
+      contactName: "Marc Dispo Updated",
+      phoneAction: "UPDATE",
+      phone: "+92 300 1234599",
+    });
+    expect(goodUpdate.ok).toBe(true);
+    if (goodUpdate.ok) {
+      expect(goodUpdate.lead.phoneState).toBe("VALID");
+      expect(goodUpdate.lead.phoneMasked).toBe("+923*******99");
+    }
+
+    // 2e. Explicit CLEAR resets phoneState to MISSING with null masked phone
+    const clearedUpdate = await updateLeadService(mgr, pubId, {
+      version: goodUpdate.ok ? goodUpdate.lead.version : created.lead.version + 2,
+      companyName: "Disposable P4 Lead Updated",
+      contactName: "Marc Dispo Updated",
+      phoneAction: "CLEAR",
+    });
+    expect(clearedUpdate.ok).toBe(true);
+    if (clearedUpdate.ok) {
+      expect(clearedUpdate.lead.phoneState).toBe("MISSING");
+      expect(clearedUpdate.lead.phoneMasked).toBeNull();
+    }
+
     // 3. Soft-Archive closes active LeadAssignment & removes from Leads Queue
     const archived = await archiveLeadsService(mgr, {
       publicIds: [pubId],
@@ -586,5 +641,50 @@ describe("Phase 4: Leads Queue, Single-Owner Transfer, Callbacks, Appointments, 
     });
     expect(archived.ok).toBe(true);
     expect(await getLeadDetailService(mgr, pubId)).toBeNull();
+  });
+
+  it("rejects invalid manual phone numbers on Lead Create while accepting valid FR local, E.164, and blank phones", async () => {
+    const mgr = mgrCtx();
+
+    // Non-empty unparseable / ambiguous local non-FR phone -> 400 INVALID_PHONE
+    const invalidCreate = await createLeadService(mgr, {
+      campaignId: campAId.toString(),
+      companyName: "Bad Phone Corp",
+      contactName: "Bad Contact",
+      phone: "03001234567",
+    });
+    expect(invalidCreate.ok).toBe(false);
+    if (!invalidCreate.ok) {
+      expect(invalidCreate.status).toBe(400);
+      expect(invalidCreate.code).toBe("INVALID_PHONE");
+    }
+
+    // Valid French local format -> saved VALID with masked number
+    const localFrCreate = await createLeadService(mgr, {
+      campaignId: campAId.toString(),
+      companyName: "Valid FR Local Corp",
+      contactName: "Jean Local",
+      phone: "06 12 34 59 66",
+    });
+    expect(localFrCreate.ok).toBe(true);
+    if (localFrCreate.ok) {
+      createdPublicIds.push(localFrCreate.lead.publicId);
+      expect(localFrCreate.lead.phoneState).toBe("VALID");
+      expect(localFrCreate.lead.phoneMasked).toBe("+336******66");
+    }
+
+    // Blank phone -> intentionally MISSING (not INVALID)
+    const missingCreate = await createLeadService(mgr, {
+      campaignId: campAId.toString(),
+      companyName: "No Phone Yet Corp",
+      contactName: "Claire NoPhone",
+      phone: null,
+    });
+    expect(missingCreate.ok).toBe(true);
+    if (missingCreate.ok) {
+      createdPublicIds.push(missingCreate.lead.publicId);
+      expect(missingCreate.lead.phoneState).toBe("MISSING");
+      expect(missingCreate.lead.phoneMasked).toBeNull();
+    }
   });
 });

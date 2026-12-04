@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { ROUTES, getRoleRoutes, type RoleRouteSlug } from "@/config/routes";
 import { formatDateTimeInTz } from "@/lib/date-tz";
+import { resolveActivityTitle } from "@/lib/lead-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -281,11 +282,18 @@ export function HistoryClient({
                         <Badge variant="neutral">
                           <span>{tHist(`type${item.activityType}`)}</span>
                         </Badge>
-                        {item.dispositionCode ? (
-                          <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
-                            {tOut(item.dispositionCode)}
-                          </p>
-                        ) : null}
+                        {(() => {
+                          const resolvedTitle = resolveActivityTitle(item, { tOut, tHist });
+                          const showSubtitle =
+                            Boolean(item.dispositionCode) ||
+                            item.activityType === "NOTE" ||
+                            resolvedTitle !== tHist(`type${item.activityType}`);
+                          return showSubtitle ? (
+                            <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
+                              {resolvedTitle}
+                            </p>
+                          ) : null;
+                        })()}
                       </td>
                       <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
                         {item.notes ?? tCommon("noData")}

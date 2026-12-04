@@ -26,6 +26,10 @@ import type {
   WorkbenchQueueTier,
 } from "@/server/mappers/workbench.mapper";
 import { formatDateTimeInTz } from "@/lib/date-tz";
+import {
+  resolveActiveDispositionCode,
+  resolveActivityTitle,
+} from "@/lib/lead-display";
 import { getStatusBadgeClasses } from "@/lib/status-badge";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -132,6 +136,7 @@ interface QualificationFormProps {
   dispositions: WorkbenchPayloadDto["dispositions"];
   nextActionTypes: WorkbenchPayloadDto["nextActionTypes"];
   telephonyProvider: string;
+  leadDetailHref: string;
   onDirtyChange: (dirty: boolean) => void;
   onQualifySuccess: (
     savedLead: WorkbenchActiveLeadDto,
@@ -146,6 +151,7 @@ function QualificationForm({
   dispositions,
   nextActionTypes,
   telephonyProvider,
+  leadDetailHref,
   onDirtyChange,
   onQualifySuccess,
   onRefreshCurrentLead,
@@ -157,16 +163,19 @@ function QualificationForm({
   const tCommon = useTranslations("common");
 
   const storageKey = getDraftStorageKey(userId, lead.publicId);
+  const initialDispositionCode = React.useMemo(
+    () =>
+      resolveActiveDispositionCode(lead.status.code, lead.activities, dispositions),
+    [lead.status.code, lead.activities, dispositions]
+  );
+  const initialNextActionCode = lead.nextActionType?.code ?? "";
+  const initialScheduledAtLocal = lead.pendingCallback
+    ? formatDateTimeInTz(lead.pendingCallback.scheduledAt, "yyyy-MM-dd'T'HH:mm")
+    : "";
 
-  const [dispositionCode, setDispositionCode] = React.useState("");
-  const [nextActionCode, setNextActionCode] = React.useState(
-    lead.nextActionType?.code ?? ""
-  );
-  const [scheduledAtLocal, setScheduledAtLocal] = React.useState(
-    lead.pendingCallback
-      ? formatDateTimeInTz(lead.pendingCallback.scheduledAt, "yyyy-MM-dd'T'HH:mm")
-      : ""
-  );
+  const [dispositionCode, setDispositionCode] = React.useState(initialDispositionCode);
+  const [nextActionCode, setNextActionCode] = React.useState(initialNextActionCode);
+  const [scheduledAtLocal, setScheduledAtLocal] = React.useState(initialScheduledAtLocal);
   const [appointmentChannel, setAppointmentChannel] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -195,29 +204,39 @@ function QualificationForm({
 
   React.useEffect(() => {
     if (!hydratedDraft) return;
-    writeStoredDraft(storageKey, {
-      dispositionCode,
-      nextActionCode,
-      scheduledAtLocal,
-      appointmentChannel,
-      notes,
-    });
     const dirty =
-      Boolean(dispositionCode) ||
+      dispositionCode !== initialDispositionCode ||
+      nextActionCode !== initialNextActionCode ||
+      scheduledAtLocal !== initialScheduledAtLocal ||
       Boolean(notes.trim()) ||
       Boolean(appointmentChannel.trim());
+    if (dirty) {
+      writeStoredDraft(storageKey, {
+        dispositionCode,
+        nextActionCode,
+        scheduledAtLocal,
+        appointmentChannel,
+        notes,
+      });
+    } else {
+      clearStoredDraft(storageKey);
+    }
     onDirtyChange(dirty);
   }, [
     hydratedDraft,
     storageKey,
     dispositionCode,
+    initialDispositionCode,
     nextActionCode,
+    initialNextActionCode,
     scheduledAtLocal,
+    initialScheduledAtLocal,
     appointmentChannel,
     notes,
     onDirtyChange,
   ]);
 
+  const isPhoneCallable = lead.phoneState === "VALID";
   const selectedDisposition = dispositions.find((d) => d.code === dispositionCode);
   const requiresSchedule = Boolean(
     selectedDisposition?.requiresCallback || selectedDisposition?.requiresAppointment
@@ -236,6 +255,17 @@ function QualificationForm({
   const handleSubmit = async (mode: "STAY" | "NEXT") => {
     if (isSubmitting) return;
     setErrorBanner(null);
+
+    if (!isPhoneCallable) {
+      setErrorBanner({
+        message:
+          lead.phoneState === "MISSING"
+            ? tWb("validationPhoneMissing")
+            : tWb("validationPhoneInvalid"),
+        isVersionConflict: false,
+      });
+      return;
+    }
 
     if (!dispositionCode) {
       setErrorBanner({
@@ -280,9 +310,13 @@ function QualificationForm({
       if (!response.ok || !body?.lead) {
         const isConflict = body?.code === "VERSION_CONFLICT" || response.status === 409;
         const msg =
-          body?.code === "SCHEDULE_IN_PAST"
-            ? tWb("validationScheduleFuture")
-            : body?.error || tCommon("unknownError");
+          body?.code === "PHONE_NOT_CALLABLE"
+            ? lead.phoneState === "MISSING"
+              ? tWb("validationPhoneMissing")
+              : tWb("validationPhoneInvalid")
+            : body?.code === "SCHEDULE_IN_PAST"
+              ? tWb("validationScheduleFuture")
+              : body?.error || tCommon("unknownError");
         setErrorBanner({
           message: msg,
           isVersionConflict: isConflict,
@@ -361,6 +395,29 @@ function QualificationForm({
           </Button>
         </div>
 
+        {!isPhoneCallable ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warning-text)]"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                {lead.phoneState === "MISSING"
+                  ? tWb("uncallableBannerMissing")
+                  : tWb("uncallableBannerInvalid")}
+              </span>
+            </div>
+            <Link
+              href={leadDetailHref}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold underline underline-offset-2"
+            >
+              <span>{tWb("openLeadProfileLink")}</span>
+              <ExternalLink aria-hidden="true" className="h-3 w-3" />
+            </Link>
+          </div>
+        ) : null}
+
         {errorBanner ? (
           <div
             role="alert"
@@ -404,13 +461,16 @@ function QualificationForm({
                   aria-pressed={selected}
                   onClick={() => handleSelectOutcome(disp.code)}
                   className={cn(
-                    "flex h-10 items-center justify-center whitespace-nowrap rounded-xl border px-2.5 text-center text-xs font-medium transition-colors",
+                    "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 text-center text-xs transition-colors",
                     selected
-                      ? getOutcomeSelectedClasses(disp)
-                      : "border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+                      ? cn("font-semibold shadow-xs", getOutcomeSelectedClasses(disp))
+                      : "border-[var(--border-subtle)] bg-[var(--surface-card)] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
                   )}
                 >
-                  {tOut(disp.code)}
+                  {selected ? (
+                    <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  ) : null}
+                  <span>{tOut(disp.code)}</span>
                 </button>
               );
             })}
@@ -498,6 +558,8 @@ function QualificationForm({
             variant="outline"
             size="lg"
             disabled={isSubmitting}
+            aria-disabled={!isPhoneCallable || isSubmitting}
+            className={cn(!isPhoneCallable && "opacity-70")}
             onClick={() => handleSubmit("STAY")}
           >
             <span>{isSubmitting ? tWb("saving") : tWb("saveStay")}</span>
@@ -507,6 +569,8 @@ function QualificationForm({
             variant="default"
             size="lg"
             disabled={isSubmitting}
+            aria-disabled={!isPhoneCallable || isSubmitting}
+            className={cn(!isPhoneCallable && "opacity-70")}
             onClick={() => handleSubmit("NEXT")}
           >
             <Check aria-hidden="true" className="h-4 w-4" />
@@ -899,11 +963,7 @@ export function AgentWorkbench({
                       </dt>
                       <dd className="text-right text-xs text-[var(--text-primary)]">
                         <span className="block font-medium">
-                          {latestActivity.dispositionCode
-                            ? tOut(latestActivity.dispositionCode)
-                            : latestActivity.activityType === "NOTE"
-                              ? latestActivity.summary
-                              : tHist(`type${latestActivity.activityType}`)}
+                          {resolveActivityTitle(latestActivity, { tOut, tHist })}
                         </span>
                         <span className="font-mono text-[var(--text-muted)]">
                           {formatDateTimeInTz(latestActivity.createdAt)}
@@ -956,11 +1016,7 @@ export function AgentWorkbench({
                   ) : (
                     <ul className="max-h-72 divide-y divide-[var(--border-subtle)] overflow-y-auto pr-1">
                       {activeLead.activities.map((act) => {
-                        const titleText = act.dispositionCode
-                          ? tOut(act.dispositionCode)
-                          : act.activityType === "NOTE"
-                            ? act.summary
-                            : tHist(`type${act.activityType}`);
+                        const titleText = resolveActivityTitle(act, { tOut, tHist });
                         const actorBadgeText = act.actorAgentCode
                           ? tShell("roleAGENT", { code: act.actorAgentCode })
                           : act.activityType === "IMPORT"
@@ -1020,6 +1076,7 @@ export function AgentWorkbench({
               dispositions={data.dispositions}
               nextActionTypes={data.nextActionTypes}
               telephonyProvider={data.telephonyProvider}
+              leadDetailHref={roleRoutes.leadDetail(activeLead.publicId)}
               onDirtyChange={setFormDirty}
               onQualifySuccess={handleQualifySuccess}
               onRefreshCurrentLead={handleRefreshCurrentLead}

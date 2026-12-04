@@ -24,6 +24,7 @@ import { ROUTES, getRoleRoutes, type RoleRouteSlug } from "@/config/routes";
 import type { LeadDetailDto } from "@/server/mappers/lead.mapper";
 import type { DuplicateWarningMatch } from "@/server/repositories/lead.repo";
 import { formatDateTimeInTz } from "@/lib/date-tz";
+import { formatPhoneDisplayLabel, resolveActivityTitle } from "@/lib/lead-display";
 import { getStatusBadgeClasses } from "@/lib/status-badge";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -234,7 +235,11 @@ export function LeadDetailView({
       }
 
       if (!res.ok || !json?.lead) {
-        setEditError(json?.error ?? tCommon("unknownError"));
+        setEditError(
+          json?.code === "INVALID_PHONE"
+            ? tLeads("invalidPhoneError")
+            : (json?.error ?? tCommon("unknownError"))
+        );
         return;
       }
 
@@ -691,15 +696,18 @@ export function LeadDetailView({
                       <Badge variant="neutral">
                         <span>{tHist(`type${act.activityType}`)}</span>
                       </Badge>
-                      {act.dispositionCode ? (
-                        <span className="font-semibold text-[var(--text-primary)]">
-                          {tOut(act.dispositionCode)}
-                        </span>
-                      ) : act.activityType === "NOTE" ? (
-                        <span className="font-semibold text-[var(--text-primary)]">
-                          {act.summary}
-                        </span>
-                      ) : null}
+                      {(() => {
+                        const resolvedTitle = resolveActivityTitle(act, { tOut, tHist });
+                        const showSubtitle =
+                          Boolean(act.dispositionCode) ||
+                          act.activityType === "NOTE" ||
+                          resolvedTitle !== tHist(`type${act.activityType}`);
+                        return showSubtitle ? (
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {resolvedTitle}
+                          </span>
+                        ) : null;
+                      })()}
                     </div>
                     <span className="font-mono text-[var(--text-muted)]">
                       {formatDateTimeInTz(act.createdAt, "dd/MM/yyyy HH:mm")}
@@ -893,7 +901,10 @@ export function LeadDetailView({
               />
               <span>
                 {tLeads("phoneKeepLabel", {
-                  masked: lead.phoneMasked ?? tWb("phoneMissingBadge"),
+                  masked: formatPhoneDisplayLabel(lead.phoneState, lead.phoneMasked, {
+                    missing: tWb("phoneMissingBadge"),
+                    invalid: tWb("phoneInvalidBadge"),
+                  }),
                 })}
               </span>
             </label>
@@ -907,24 +918,32 @@ export function LeadDetailView({
               />
               <span>{tLeads("phoneUpdateLabel")}</span>
             </label>
-            <label className="inline-flex items-center gap-2 text-xs text-[var(--text-primary)]">
-              <input
-                type="radio"
-                name="phoneAction"
-                value="CLEAR"
-                checked={editPhoneAction === "CLEAR"}
-                onChange={() => setEditPhoneAction("CLEAR")}
-              />
-              <span>{tLeads("phoneClearLabel")}</span>
-            </label>
+            {lead.phoneState !== "MISSING" ? (
+              <label className="inline-flex items-center gap-2 text-xs text-[var(--text-primary)]">
+                <input
+                  type="radio"
+                  name="phoneAction"
+                  value="CLEAR"
+                  checked={editPhoneAction === "CLEAR"}
+                  onChange={() => setEditPhoneAction("CLEAR")}
+                />
+                <span>{tLeads("phoneClearLabel")}</span>
+              </label>
+            ) : null}
             {editPhoneAction === "UPDATE" ? (
-              <Input
-                id="ed-phone-new"
-                type="tel"
-                value={editPhone}
-                onChange={(e) => setEditPhone(e.target.value)}
-                required
-              />
+              <div className="flex flex-col gap-1">
+                <Input
+                  id="ed-phone-new"
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder={tLeads("phonePlaceholder")}
+                  required
+                />
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  {tLeads("phoneUpdateFormatHint")}
+                </p>
+              </div>
             ) : null}
           </fieldset>
 

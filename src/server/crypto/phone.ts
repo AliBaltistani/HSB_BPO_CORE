@@ -86,7 +86,10 @@ export function normalizeAndProtectPhone(
   prefixDigits: number = 4,
   suffixDigits: number = 2
 ): ProtectedPhoneResult {
-  const cleaned = rawPhone?.trim() ?? "";
+  const cleaned = (rawPhone ?? "")
+    .replace(/[\u200B-\u200F\uFEFF\u202A-\u202E\u2066-\u2069]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!cleaned) {
     return {
       phoneState: "MISSING",

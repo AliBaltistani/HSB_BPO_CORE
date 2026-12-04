@@ -575,4 +575,74 @@ describe("Phase 3: Agent Workbench Queue, Atomic Qualification & Save & Next", (
       expect.arrayContaining(["WB_CEE_TEST", "WB_DECENNALE_TEST"])
     );
   });
+
+  it("blocks Save & Stay / Save & Next qualification with 400 PHONE_NOT_CALLABLE for MISSING and INVALID phones", async () => {
+    const a1802Ctx = buildAgentCtx(agent1802Id, "wb-1802@hsb-bpo.test");
+
+    const createUncallableLead = async (
+      companyName: string,
+      phoneState: "MISSING" | "INVALID"
+    ) => {
+      const lead = await testPrisma.lead.create({
+        data: {
+          campaignId,
+          companyName,
+          contactName: `Contact ${companyName}`,
+          statusId: (
+            await testPrisma.leadStatus.findFirstOrThrow({
+              where: { code: "NEW" },
+              select: { id: true },
+            })
+          ).id,
+          stageId: (
+            await testPrisma.pipelineStage.findFirstOrThrow({
+              where: { code: "NEW" },
+              select: { id: true },
+            })
+          ).id,
+          phoneCiphertext: null,
+          phoneMasked: null,
+          phoneHash: null,
+          phoneState,
+        },
+      });
+      await testPrisma.leadAssignment.create({
+        data: {
+          leadId: lead.id,
+          agentId: agent1802Id,
+          isActive: true,
+          activeLeadId: lead.id,
+        },
+      });
+      createdLeadPublicIds.push(lead.publicId);
+      return lead.publicId;
+    };
+
+    const missingPhoneLeadId = await createUncallableLead("WB Missing Phone Co", "MISSING");
+    const invalidPhoneLeadId = await createUncallableLead("WB Invalid Phone Co", "INVALID");
+
+    const futureDate = new Date(Date.now() + 2 * 3600_000).toISOString();
+    const resMissing = await qualifyLeadService(a1802Ctx, missingPhoneLeadId, {
+      dispositionCode: "CALLBACK",
+      scheduledAt: futureDate,
+      version: 1,
+      mode: "STAY",
+    });
+    expect(resMissing.ok).toBe(false);
+    if (!resMissing.ok) {
+      expect(resMissing.status).toBe(400);
+      expect(resMissing.code).toBe("PHONE_NOT_CALLABLE");
+    }
+
+    const resInvalid = await qualifyLeadService(a1802Ctx, invalidPhoneLeadId, {
+      dispositionCode: "NO_ANSWER",
+      version: 1,
+      mode: "NEXT",
+    });
+    expect(resInvalid.ok).toBe(false);
+    if (!resInvalid.ok) {
+      expect(resInvalid.status).toBe(400);
+      expect(resInvalid.code).toBe("PHONE_NOT_CALLABLE");
+    }
+  });
 });

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CalendarClock, Check, Headset, XCircle } from "lucide-react";
 import { ROUTES, getRoleRoutes, type RoleRouteSlug } from "@/config/routes";
 import { formatDateTimeInTz } from "@/lib/date-tz";
+import { formatPhoneDisplayLabel } from "@/lib/lead-display";
 import { getStatusBadgeClasses } from "@/lib/status-badge";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -347,7 +348,10 @@ export function CallbacksClient({
                           {cb.lead.campaignName}
                         </td>
                         <td className="px-4 py-3 font-mono text-xs text-[var(--text-primary)]">
-                          {cb.lead.phoneMasked ?? tWb("phoneMissingBadge")}
+                          {formatPhoneDisplayLabel(cb.lead.phoneState, cb.lead.phoneMasked, {
+                            missing: tWb("phoneMissingBadge"),
+                            invalid: tWb("phoneInvalidBadge"),
+                          })}
                         </td>
                         <td className="px-4 py-3 text-xs text-[var(--text-primary)]">
                           {cb.assignedTo.fullName}

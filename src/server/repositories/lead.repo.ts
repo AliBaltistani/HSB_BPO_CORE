@@ -686,6 +686,7 @@ export class LeadRepoError extends Error {
       | "NOT_FOUND"
       | "FORBIDDEN_TARGET"
       | "VALIDATION_ERROR"
+      | "INVALID_PHONE"
       | "INVALID_CAMPAIGN"
       | "VERSION_CONFLICT",
     message: string
@@ -901,6 +902,12 @@ export async function createScopedLeadWithDuplicateCheck(
     input.maskPrefixDigits,
     input.maskSuffixDigits
   );
+  if (protectedPhone.phoneState === "INVALID") {
+    throw new LeadRepoError(
+      "INVALID_PHONE",
+      "Invalid phone number. Enter a French number (e.g. 06 12 34 56 78) or international format with country code (e.g. +33 6 12 34 56 78 or +92 300 1234567)."
+    );
+  }
   const emailNormalized = normalizeEmail(input.email);
   if (input.email?.trim() && !emailNormalized) {
     throw new LeadRepoError("VALIDATION_ERROR", "Invalid email format.");
@@ -965,7 +972,7 @@ export async function createScopedLeadWithDuplicateCheck(
         activityType: ActivityType.NOTE,
         nextStatusId: newStatus.id,
         nextStageId: newStatus.defaultStageId,
-        summary: "Fiche lead créée manuellement",
+        summary: "Lead created manually",
         notes: input.notes?.trim() || null,
       },
     });
@@ -1209,7 +1216,7 @@ export async function addStandaloneLeadNote(
         leadId: lead.id,
         actorId: user.id,
         activityType: ActivityType.NOTE,
-        summary: "Note ajoutée",
+        summary: "Note added",
         notes: cleanNotes,
       },
     });
@@ -1333,6 +1340,14 @@ export async function updateScopedLead(
       input.maskPrefixDigits,
       input.maskSuffixDigits
     );
+    if (protectedPhone.phoneState === "INVALID" || protectedPhone.phoneState === "MISSING") {
+      throw new LeadRepoError(
+        "INVALID_PHONE",
+        protectedPhone.phoneState === "MISSING"
+          ? "Enter a phone number to replace, or choose Remove number."
+          : "Invalid phone number. Enter a French number (e.g. 06 12 34 56 78) or international format with country code (e.g. +33 6 12 34 56 78 or +92 300 1234567)."
+      );
+    }
     phonePatch = {
       phoneCiphertext: protectedPhone.phoneCiphertext,
       phoneMasked: protectedPhone.phoneMasked,
@@ -1512,7 +1527,7 @@ export async function updateScopedLead(
         leadId: existing.id,
         actorId: user.id,
         activityType: campaignChanged ? ActivityType.STATUS_CHANGE : ActivityType.NOTE,
-        summary: campaignChanged ? "Campagne et fiche mises à jour" : "Fiche prospect mise à jour",
+        summary: campaignChanged ? "Campaign and lead details updated" : "Lead details updated",
       },
     });
 
