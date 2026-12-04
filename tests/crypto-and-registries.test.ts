@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   computePhoneHash,
@@ -10,7 +12,11 @@ import {
 } from "@/server/crypto/phone";
 import { sanitizeAuditPayload } from "@/server/audit/redact";
 import { SETTING_REGISTRY, getDefaultSettingsMap } from "@/config/settingsRegistry";
-import { getDayBoundsInTimezone, parseLocalDateTimeInput } from "@/lib/date-tz";
+import {
+  formatDateTimeInTz,
+  getDayBoundsInTimezone,
+  parseLocalDateTimeInput,
+} from "@/lib/date-tz";
 import {
   formatPhoneDisplayLabel,
   resolveActiveDispositionCode,
@@ -103,6 +109,56 @@ describe("Phone cryptography, masking, audit redaction, and registries", () => {
 
     const bounds = getDayBoundsInTimezone(new Date("2026-01-15T12:00:00Z"), "Europe/Paris");
     expect(bounds.endOfDayUtc.getTime()).toBeGreaterThan(bounds.startOfDayUtc.getTime());
+
+    expect(
+      formatDateTimeInTz("2026-12-04T12:00:00.000Z", "dd/MM/yyyy HH:mm", "Europe/Paris")
+    ).toBe("04/12/2026 13:00");
+  });
+
+  it("passes valid date-fns format patterns at every formatDateTimeInTz call site in src", () => {
+    const srcRoot = path.resolve(process.cwd(), "src");
+    const callSites: Array<{ file: string; args: string }> = [];
+
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(fullPath);
+        } else if (/\.(ts|tsx)$/.test(entry.name)) {
+          const content = fs.readFileSync(fullPath, "utf8");
+          if (fullPath.endsWith(path.join("lib", "date-tz.ts"))) continue;
+          const callRegex = /formatDateTimeInTz\(([\s\S]*?)\)/g;
+          let match: RegExpExecArray | null;
+          while ((match = callRegex.exec(content)) !== null) {
+            const rawArgs = match[1]?.trim() ?? "";
+            callSites.push({
+              file: path.relative(process.cwd(), fullPath),
+              args: rawArgs,
+            });
+          }
+        }
+      }
+    };
+
+    walk(srcRoot);
+    expect(callSites.length).toBeGreaterThan(0);
+
+    const sampleDate = new Date("2026-12-04T12:00:00.000Z");
+    for (const site of callSites) {
+      const parts = site.args.split(",").map((p) => p.trim()).filter(Boolean);
+      const secondArg = parts[1];
+      if (secondArg !== undefined) {
+        const patternMatch = /^(?:"([^"]+)"|'([^']+)')$/.exec(secondArg);
+        const patternLiteral = patternMatch?.[1] ?? patternMatch?.[2];
+        expect(
+          patternLiteral,
+          `Expected literal date-fns format string as 2nd arg in ${site.file}: ${site.args}`
+        ).toBeTruthy();
+        expect(() =>
+          formatDateTimeInTz(sampleDate, patternLiteral ?? "", "Europe/Paris")
+        ).not.toThrow();
+      }
+    }
   });
 
   it("strips copied directional Unicode marks on phones, separates MISSING vs INVALID labels, and resolves localized activity titles", () => {

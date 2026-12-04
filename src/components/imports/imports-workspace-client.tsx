@@ -327,7 +327,7 @@ export function ImportsWorkspaceClient({
                           </Badge>
                         </td>
                         <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">
-                          {formatDateTimeInTz(b.createdAt, timeZone)}
+                          {formatDateTimeInTz(b.createdAt, "dd/MM/yyyy HH:mm", timeZone)}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex justify-end gap-2">
