@@ -6,6 +6,7 @@ This application is pre-configured for **Hostinger Node.js Web Apps (hPanel)** a
 
 ## Included Hostinger Readiness Features
 
+- **Hostinger-Safe Production Build (`scripts/build.mjs` & `next.config.ts`):** Runs `next build --webpack` in-process with `cpus: 1`, `webpackBuildWorker: false`, and `RAYON_NUM_THREADS=1` to avoid Turbopack PostCSS IPC child-process crashes on Hostinger containers.
 - **Custom Production Entry (`server.js`):** Supports `PORT` (numeric ports and Phusion Passenger UNIX sockets), `HOSTNAME` (`0.0.0.0`), and graceful `SIGTERM`/`SIGINT` shutdown.
 - **Node.js Engine Selection (`.nvmrc` & `package.json`):** Configured for **Node.js 20+ LTS**.
 - **Safe Production Dependency Layout (`package.json`):** Build & deployment dependencies (`prisma`, `tsx`, `typescript`, `tailwindcss`, `@tailwindcss/postcss`) remain available even if `NODE_ENV=production` is set prior to `npm install`.
