@@ -106,9 +106,12 @@
     "filter": "Filtrer",
     "reset": "Réinitialiser",
     "noData": "Aucune donnée disponible",
+    "none": "Aucun",
+    "details": "Détails",
     "previous": "Précédent",
     "next": "Suivant",
     "pageOf": "Page {page} sur {total}",
+    "error": "Une erreur est survenue.",
     "unknownError": "Une erreur inattendue est survenue."
   },
   "outcomes": {

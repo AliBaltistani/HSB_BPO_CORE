@@ -106,9 +106,12 @@
     "filter": "Filter",
     "reset": "Reset",
     "noData": "No data available",
+    "none": "None",
+    "details": "Details",
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {total}",
+    "error": "An error occurred.",
     "unknownError": "An unexpected error occurred."
   },
   "outcomes": {

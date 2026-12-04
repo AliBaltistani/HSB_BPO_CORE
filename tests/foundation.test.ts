@@ -79,4 +79,32 @@ describe("Foundation invariants", () => {
       );
     }
   });
+
+  it("ensures every static useTranslations/getTranslations key used in src/ exists in fr.json and en.json", () => {
+    const frKeySet = new Set(collectLeafKeys(frMessages));
+    const enKeySet = new Set(collectLeafKeys(enMessages));
+    const srcRoot = path.resolve(process.cwd(), "src");
+    const files = walkTsFiles(srcRoot);
+    const missing: string[] = [];
+
+    for (const file of files) {
+      const source = fs.readFileSync(file, "utf8");
+      const decls = [
+        ...source.matchAll(
+          /const\s+(\w+)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*["']([^"']+)["']\s*\)/g
+        ),
+      ];
+      for (const [, varName, ns] of decls) {
+        const keyRe = new RegExp(`\\b${varName}\\(\\s*["']([A-Za-z0-9_.-]+)["']`, "g");
+        for (const match of source.matchAll(keyRe)) {
+          const fullKey = `${ns}.${match[1]}`;
+          if (!frKeySet.has(fullKey) || !enKeySet.has(fullKey)) {
+            missing.push(`${path.relative(process.cwd(), file)}: ${fullKey}`);
+          }
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
 });
