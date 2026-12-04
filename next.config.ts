@@ -23,6 +23,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2", "pino", "exceljs"],
+  images: {
+    unoptimized: true,
+  },
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "true"
+    ? { output: "standalone" as const }
+    : {}),
   async headers() {
     return [
       {

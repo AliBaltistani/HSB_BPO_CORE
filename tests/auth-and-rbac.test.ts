@@ -8,6 +8,7 @@ import {
 } from "@/config/routes";
 import { getNavItemsForRole } from "@/config/nav.config";
 import { ALL_PERMISSION_CODES, PERMISSIONS } from "@/config/permissionsRegistry";
+import { resetEnvCacheForTest } from "@/config/env";
 import { isTrustedMutationOrigin } from "@/server/http/api-guard";
 import { toSafeLeadDto } from "@/server/mappers/lead.mapper";
 
@@ -83,6 +84,24 @@ describe("Role routes, permission nav filtering, CSRF origin guard & DTO masking
       method: "POST",
     });
     expect(isTrustedMutationOrigin(missingOriginReq)).toBe(false);
+
+    const prevTrust = process.env.TRUST_PROXY;
+    try {
+      process.env.TRUST_PROXY = "true";
+      resetEnvCacheForTest();
+      const proxiedReq = new NextRequest("http://127.0.0.1:3000/api/locale", {
+        method: "POST",
+        headers: {
+          origin: "https://crm.hostinger-demo.com",
+          host: "crm.hostinger-demo.com",
+          "x-forwarded-proto": "https",
+        },
+      });
+      expect(isTrustedMutationOrigin(proxiedReq)).toBe(true);
+    } finally {
+      process.env.TRUST_PROXY = prevTrust;
+      resetEnvCacheForTest();
+    }
   });
 
   it("strips phoneCiphertext/phoneHash cleanly in SafeLeadDto mapper", () => {

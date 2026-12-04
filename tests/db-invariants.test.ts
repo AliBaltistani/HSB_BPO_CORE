@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient, CallbackStatus } from "@prisma/client";
 import { getEnv } from "@/config/env";
+import { buildProductionDatabaseUrl } from "@/server/db/prisma";
 
 describe("MySQL 8 Database Ownership & Callback Invariants", () => {
   const env = getEnv();
@@ -205,5 +206,12 @@ describe("MySQL 8 Database Ownership & Callback Invariants", () => {
       "SELECT COUNT(*) AS cnt FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY'"
     );
     expect(Number(fkCountRows[0]?.cnt ?? 0)).toBeGreaterThanOrEqual(45);
+
+    expect(buildProductionDatabaseUrl("mysql://user:pw@localhost:3306/app")).toBe(
+      "mysql://user:pw@localhost:3306/app?connection_limit=5&pool_timeout=20"
+    );
+    expect(
+      buildProductionDatabaseUrl("mysql://user:pw@localhost:3306/app?connection_limit=12")
+    ).toBe("mysql://user:pw@localhost:3306/app?connection_limit=12&pool_timeout=20");
   });
 });

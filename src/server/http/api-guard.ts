@@ -40,12 +40,13 @@ export function isTrustedMutationOrigin(req: NextRequest): boolean {
   }
 
   const env = getEnv();
-  const configuredOrigin = parseOrigin(env.APP_BASE_URL);
   const allowedOrigins = new Set<string>();
-  if (configuredOrigin) {
-    allowedOrigins.add(configuredOrigin);
+  const registerAllowedBase = (candidateUrl: string | undefined) => {
+    const origin = parseOrigin(candidateUrl);
+    if (!origin) return;
+    allowedOrigins.add(origin);
     try {
-      const parsedConfigured = new URL(configuredOrigin);
+      const parsedConfigured = new URL(origin);
       if (parsedConfigured.protocol === "http:") {
         if (parsedConfigured.hostname === "localhost") {
           allowedOrigins.add(
@@ -60,15 +61,20 @@ export function isTrustedMutationOrigin(req: NextRequest): boolean {
     } catch {
       // Ignore invalid URL
     }
-  }
+  };
+
+  registerAllowedBase(env.APP_BASE_URL);
+  registerAllowedBase(env.AUTH_URL);
 
   // Only examine request host header when TRUST_PROXY=true or local non-production dev
   if (env.TRUST_PROXY) {
-    const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
     const forwardedProto =
       req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
-    if (forwardedHost) {
-      const origin = parseOrigin(`${forwardedProto}://${forwardedHost}`);
+    const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const directHost = req.headers.get("host")?.trim();
+    for (const candidateHost of [forwardedHost, directHost]) {
+      if (!candidateHost) continue;
+      const origin = parseOrigin(`${forwardedProto}://${candidateHost}`);
       if (origin) allowedOrigins.add(origin);
     }
   } else if (env.NODE_ENV !== "production") {
