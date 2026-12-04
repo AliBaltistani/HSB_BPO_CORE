@@ -42,3 +42,9 @@ next-env.d.ts
 
 # Logs
 *.log
+
+# Workspace
+/.vscode/
+/.idea/
+.eslintcache
+/Docs/
