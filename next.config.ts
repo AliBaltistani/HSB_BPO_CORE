@@ -31,6 +31,14 @@ const nextConfig: NextConfig = {
     webpackBuildWorker: false,
     webpackMemoryOptimizations: true,
   },
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/generator-function/**/*",
+      "./node_modules/async-function/**/*",
+      "./node_modules/is-generator-function/**/*",
+      "./node_modules/is-async-function/**/*",
+    ],
+  },
   ...(process.env.NEXT_OUTPUT_STANDALONE === "true"
     ? { output: "standalone" as const }
     : {}),

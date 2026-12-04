@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import Papa from "papaparse";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 
 export type CanonicalImportField =
   | "companyName"
@@ -207,7 +207,8 @@ function parseCsvBuffer(buffer: Buffer, maxRows: number): ParsedTabularResult {
 }
 
 async function parseXlsxBuffer(buffer: Buffer, maxRows: number): Promise<ParsedTabularResult> {
-  const workbook = new ExcelJS.Workbook();
+  const { default: ExcelJSRuntime } = await import("exceljs");
+  const workbook = new ExcelJSRuntime.Workbook();
   try {
     await workbook.xlsx.load(
       buffer as unknown as Parameters<typeof workbook.xlsx.load>[0]
